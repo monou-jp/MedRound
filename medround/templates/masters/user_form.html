@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:0 auto">
+  <div class="crumbs"><a href="/masters/users">ユーザー</a> › {{ u.login_id if u else '新規' }}</div>
+  <h1>{{ u.name if u else 'ユーザーを追加' }}</h1>
+  <form method="post" action="/masters/users/save"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ u.id if u else '' }}">
+    <div class="form-row">
+      <div><label>ログインID</label><input type="text" name="login_id" value="{{ u.login_id if u else '' }}" required autocapitalize="off"></div>
+      <div><label>氏名</label><input type="text" name="name" value="{{ u.name if u else '' }}" required></div>
+      <div><label>メール（院内SMTP通知用・任意）</label><input type="email" name="email" value="{{ u.email if u else '' }}"></div>
+    </div>
+    <label>役割</label>
+    {% for k, v in ROLES.items() %}<label class="inline" style="display:flex"><input type="radio" name="role" value="{{ k }}" {{ 'checked' if (u and u.role == k) or (not u and k == 'rounder') }}> <b>{{ v }}</b>　<small class="muted">{{ role_desc[k] }}</small></label>{% endfor %}
+    <div class="form-row">
+      <div><label>所属部署（部署責任者は必須）</label><select name="department"><option value="">-</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if u and u.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div><label>状態</label><select name="active"><option value="1">有効</option><option value="0" {{ 'selected' if u and not u.active }}>停止（退職・異動）</option></select></div>
+    </div>
+    <label>所属チーム（ラウンド種別）</label>
+    <div class="checks">{% for r in round_types %}<label><input type="checkbox" name="teams" value="{{ r.id }}" {{ 'checked' if r.id in team_ids }}> {{ r.name }}</label>{% endfor %}</div>
+    {% if not u %}<label>初期パスワード（空欄なら自動発行）</label><input type="text" name="password" autocomplete="off">{% endif %}
+    <p><button class="btn">保存</button></p>
+  </form>
+</div>
+{% endblock %}

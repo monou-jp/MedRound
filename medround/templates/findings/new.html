@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}随時の指摘{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px;margin:0 auto">
+  <h1>随時の指摘を登録</h1>
+  <p class="muted">定期ラウンド以外で気づいた事項を部署へ改善依頼します。</p>
+  <form method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="form-row">
+      <div><label>ラウンド種別</label><select name="round_type" required>{% for r in round_types %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div>
+      <div><label>部署</label><select name="department" required><option value="">選択</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div><label>場所（任意）</label><select name="location"><option value="">-</option>{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select></div>
+    </div>
+    <label>指摘内容</label><input type="text" name="title" required>
+    <label>詳細</label><textarea name="detail"></textarea>
+    <div class="form-row">
+      <div><label>重要度</label><select name="severity">{% for k, v in severities.items() %}<option value="{{ k }}" {{ 'selected' if k == 'mid' }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>改善期限（空欄なら設定の日数）</label><input type="date" name="due_date"></div>
+    </div>
+    <label>写真</label><input type="file" name="photos" accept="image/*" capture="environment" multiple data-compress="1600" data-preview="nf-prev">
+    <div class="thumbs" id="nf-prev"></div>
+    <p><button class="btn">登録して改善依頼</button></p>
+  </form>
+</div>
+{% endblock %}

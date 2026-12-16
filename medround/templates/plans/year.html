@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}年間計画 {{ fy }}年度{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{{ fy }}年度 年間ラウンド計画</h1>
+  <div class="actions"><a class="btn sm sec" href="?fy={{ fy-1 }}&round_type={{ rt or '' }}">← 前年度</a><a class="btn sm sec" href="?fy={{ fy+1 }}&round_type={{ rt or '' }}">翌年度 →</a><button class="btn sm sec" onclick="print()">印刷</button></div></div>
+{% include "plans/_tabs.html" %}
+<form class="filters no-print" method="get"><input type="hidden" name="fy" value="{{ fy }}">
+  <div><label>ラウンド種別</label><select name="round_type" data-autosubmit><option value="">すべて</option>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if rt == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+</form>
+<div class="card table-wrap">
+<table class="ym">
+  <thead><tr><th>種別・対象</th>{% for (yy, mm) in months %}<th>{{ mm }}月</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr><td class="nowrap">{{ m.rt(row.rt) }}<br><small>{{ row.label }}</small></td>
+    {% for key in months %}{% set c = row.m.get(key) %}
+    <td>{% if c %}
+      {% if c.done %}<span class="cell-mark cm-done" title="実施済">●{{ c.done if c.done > 1 }}</span>{% endif %}
+      {% if c.missed %}<a class="cell-mark cm-missed" title="実施漏れ" href="/plans/{{ c.plans[0].id }}">✕{{ c.missed if c.missed > 1 }}</a>{% endif %}
+      {% if c.planned %}<a class="cell-mark cm-planned" title="予定" href="/plans/{{ c.plans[0].id }}">○{{ c.planned if c.planned > 1 }}</a>{% endif %}
+      {% if c.cancelled %}<span class="cell-mark cm-cancel" title="中止">－</span>{% endif %}
+    {% endif %}</td>{% endfor %}
+  </tr>
+  {% else %}<tr><td colspan="13" class="empty">計画がありません。「年間計画の一括作成」から作れます。</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="help">● 実施済　○ 予定　✕ 実施漏れ　－ 中止（数字は同月の件数）</p>
+</div>
+{% endblock %}

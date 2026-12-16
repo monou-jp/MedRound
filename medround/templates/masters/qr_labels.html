@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}QRラベル{% endblock %}
+{% block content %}
+<div class="print-bar"><button class="btn" onclick="window.print()">印刷</button><span class="help">A4に3列で印刷されます。QRの読み取り先：{{ base }}（「運用設定 › 院内サーバのURL」で変更）</span></div>
+<div class="labels">
+  {% for x in labels %}
+  <div class="label">{{ x.svg }}<div class="ln">{{ x.loc.name }}</div><div class="ls">{{ x.loc.department.name if x.loc.department }}・{{ x.loc.code }}</div><div class="ls">{{ hospital_name }} 院内ラウンド</div></div>
+  {% else %}<p>対象がありません</p>{% endfor %}
+</div>
+{% endblock %}

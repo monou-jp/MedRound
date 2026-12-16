@@ -1,0 +1,36 @@
+# ---- 実データ（DB・写真・バックアップ・秘密鍵）は絶対にコミットしない ----
+data/
+/backups/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+secret.key
+setup_token.txt
+.env
+.env.*
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+wheels/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- エディタ・OS ----
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

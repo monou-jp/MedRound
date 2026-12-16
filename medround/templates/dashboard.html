@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ホーム{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs">{{ today|d(True) }}</div><h1>{{ user.name }} さん</h1></div>
+  <div class="actions">
+    {% if can('round.do') %}<a class="btn lg" href="/rounds/start">＋ ラウンドを始める</a><a class="btn sec lg" href="/scan">QRで開始</a>{% endif %}
+  </div>
+</div>
+
+{% if can('view_all') %}
+<div class="grid g4" style="margin-bottom:1rem">
+  <a class="stat {{ 'alert' if missed_count }}" href="/plans/missed"><div class="lbl">実施漏れ（予定日超過）</div><div class="val">{{ missed_count }}</div><div class="sub">件の計画が未実施</div></a>
+  <a class="stat {{ 'alert' if overdue_count }}" href="/findings?overdue=1"><div class="lbl">改善期限超過</div><div class="val">{{ overdue_count }}</div><div class="sub">件の指摘</div></a>
+  <a class="stat {{ 'warn' if to_review }}" href="/findings?status=reported"><div class="lbl">改善報告の確認待ち</div><div class="val">{{ to_review|length }}</div><div class="sub">あなたが承認できるもの</div></a>
+  <a class="stat good" href="/reports"><div class="lbl">{{ fy }}年度 改善完了率</div><div class="val">{{ m.rate(fsum.close_rate) }}</div><div class="sub">指摘 {{ fsum.total }}件中 {{ fsum.closed }}件完了</div></a>
+</div>
+{% endif %}
+
+<div class="grid g2">
+{% if can('view_all') %}
+  <section class="card">
+    <div class="card-head"><h2>今後7日間の予定</h2><a href="/plans">計画カレンダー →</a></div>
+    <ul class="list">
+      {% for p in upcoming %}
+      <li>
+        <span class="nowrap"><b>{{ p.planned_date|d(True) }}</b></span>
+        <span class="grow">{{ m.rt(p.round_type) }} {{ p.target_label }}{% if p.id in my_plan_ids or p.leader_id == user.id %} <span class="badge b-brand">担当</span>{% endif %}<br><small class="muted">責任者：{{ p.leader.name if p.leader else '未定' }}</small></span>
+        {% if can('round.do') %}<a class="btn sm" href="/rounds/start?plan={{ p.id }}">実施</a>{% endif %}
+      </li>
+      {% else %}<li class="empty">予定はありません</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>実施漏れ</h2><a href="/plans/missed">一覧・リマインド →</a></div>
+    <ul class="list">
+      {% for p in missed %}
+      <li><span class="overdue nowrap">{{ p.planned_date|d }}</span><span class="grow">{{ m.rt(p.round_type) }} {{ p.target_label }}</span>
+        {% if can('round.do') %}<a class="btn sm sec" href="/rounds/start?plan={{ p.id }}">実施</a>{% endif %}</li>
+      {% else %}<li class="empty">実施漏れはありません</li>{% endfor %}
+    </ul>
+  </section>
+  {% if to_review %}
+  <section class="card">
+    <div class="card-head"><h2>確認待ちの改善報告</h2><a href="/findings?status=reported">すべて →</a></div>
+    <ul class="list">
+      {% for x in to_review %}
+      <li><span class="nowrap">{{ x.no }}</span><span class="grow"><a href="/findings/{{ x.id }}">{{ x.title }}</a><br><small class="muted">{{ x.department.name if x.department }}</small></span>{{ m.rt(x.round_type) }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="card">
+    <div class="card-head"><h2>改善期限を過ぎた指摘</h2><a href="/findings?overdue=1">すべて →</a></div>
+    <ul class="list">
+      {% for x in overdue %}
+      <li><span class="overdue nowrap">{{ x.due_date|d }}</span><span class="grow"><a href="/findings/{{ x.id }}">{{ x.title }}</a><br><small class="muted">{{ x.no }}・{{ x.department.name if x.department }}・{{ x.status_label }}</small></span></li>
+      {% else %}<li class="empty">期限超過の指摘はありません</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ fy }}年度 ラウンド種別ごとの遵守率</h2><a href="/reports">分析 →</a></div>
+    <table>
+      <thead><tr><th>種別</th><th class="num">実施</th><th class="num">遵守率</th><th></th></tr></thead>
+      <tbody>
+      {% for r in by_type %}
+      <tr><td>{{ m.rt(r.obj) }}</td><td class="num">{{ r.rounds }}</td><td class="num">{{ m.rate(r.rate, S.get_int('compliance_target')) }}</td><td style="width:30%">{{ m.meter(r.rate, S.get_int('compliance_target')) }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">まだ記録がありません</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>最近のラウンド</h2><a href="/rounds">記録一覧 →</a></div>
+    <ul class="list">
+      {% for r in recent %}
+      <li><span class="nowrap">{{ r.conducted_on|d }}</span><span class="grow"><a href="/rounds/{{ r.id }}">{{ r.target_label }}</a> {{ m.rt(r.round_type) }}</span><span class="nowrap">{{ m.rate(r.compliance) }}{% if r.ng_count %} <span class="badge b-ng">否 {{ r.ng_count }}</span>{% endif %}</span></li>
+      {% else %}<li class="empty">まだ記録がありません</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+{% if dept_open is defined and user.department %}
+  <section class="card">
+    <div class="card-head"><h2>{{ user.department.name }} への改善依頼</h2><a href="/findings?department={{ user.department_id }}">すべて →</a></div>
+    <ul class="list">
+      {% for x in dept_open %}
+      <li>{{ m.fstatus(x) }}<span class="grow"><a href="/findings/{{ x.id }}">{{ x.title }}</a><br><small class="muted">{{ x.no }}・期限 {{ m.due(x) }}</small></span>
+        {% if x.status in ('open','returned') and user.role == 'dept' %}<a class="btn sm" href="/findings/{{ x.id }}#report">改善報告</a>{% endif %}</li>
+      {% else %}<li class="empty">対応中の改善依頼はありません</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ user.department.name }} のラウンド結果</h2></div>
+    <ul class="list">
+      {% for r in dept_rounds %}
+      <li><span class="nowrap">{{ r.conducted_on|d }}</span><span class="grow">{{ m.rt(r.round_type) }} <a href="/rounds/{{ r.id }}">{{ r.target_label }}</a></span>{{ m.rate(r.compliance) }} <a class="btn sm sec" href="/rounds/{{ r.id }}/feedback">フィードバック票</a></li>
+      {% else %}<li class="empty">記録はありません</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+  <section class="card">
+    <div class="card-head"><h2>未読の通知</h2><a href="/notifications">すべて →</a></div>
+    <ul class="list">
+      {% for n in notes %}<li><span class="grow"><a href="{{ n.link or '/notifications' }}">{{ n.message }}</a></span><small class="muted nowrap">{{ n.created_at|dt }}</small></li>
+      {% else %}<li class="empty">未読の通知はありません</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

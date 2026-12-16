@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}委員会報告書{% endblock %}
+{% block content %}
+<div class="no-print">{{ m.period_filter('/reports/committee', s, e, rt, dep, round_types, departments) }}</div>
+<div class="print-bar"><button class="btn" onclick="window.print()">印刷 / PDF保存</button><a class="btn sec" href="/reports?from={{ s }}&to={{ e }}&round_type={{ rt or '' }}">分析に戻る</a>
+  <a class="btn sec" href="/api/v1/committee-report?from={{ s }}&to={{ e }}&round_type={{ rt or '' }}&department={{ dep or '' }}" target="_blank">JSON（連携用）</a><span class="help">ブラウザの印刷で「PDFに保存」を選ぶとPDFになります</span></div>
+<div class="paper">
+  <div class="right" style="font-size:9pt">{{ hospital_name }}　作成日 {{ today|d }}</div>
+  <h1>院内ラウンド実施報告{% if rt_obj %}（{{ rt_obj.name }}）{% endif %}</h1>
+  <p class="center">対象期間：{{ s|d }} 〜 {{ e|d }}{% if dep_obj %}　対象部署：{{ dep_obj.name }}{% endif %}</p>
+  <div class="kpis">
+    <div><b>{{ rounds_n }}</b><span>ラウンド実施回数</span></div>
+    <div><b>{{ m.rate(psum.rate) }}</b><span>計画実施率（漏れ {{ psum.missed }}件）</span></div>
+    <div><b>{{ fsum.total }}</b><span>指摘件数（重大 {{ major|length }}）</span></div>
+    <div><b>{{ m.rate(fsum.close_rate) }}</b><span>改善完了率（期限内 {{ m.rate(fsum.ontime_rate) }}）</span></div>
+  </div>
+
+  <h2>1. ラウンド種別ごとの結果</h2>
+  <table><thead><tr><th>種別</th><th class="num">実施</th><th class="num">適</th><th class="num">否</th><th class="num">遵守率</th><th class="num">評価点</th></tr></thead><tbody>
+  {% for r in by_type %}<tr><td>{{ r.name }}</td><td class="num">{{ r.rounds }}</td><td class="num">{{ r.ok }}</td><td class="num">{{ r.ng }}</td><td class="num">{{ m.rate(r.rate) }}</td><td class="num">{{ r.score if r.score is not none else '-' }}</td></tr>
+  {% else %}<tr><td colspan="6">実施なし</td></tr>{% endfor %}</tbody></table>
+
+  <h2>2. 遵守率の推移</h2>
+  {{ trend_chart }}
+
+  <h2>3. 部署別の遵守率</h2>
+  {{ dep_chart }}
+  <p style="font-size:8.5pt">破線は目標値 {{ target }}%</p>
+
+  <h2>4. 遵守率の低い項目</h2>
+  <table><thead><tr><th>項目</th><th class="num">否</th><th class="num">遵守率</th></tr></thead><tbody>
+  {% for i in worst %}<tr><td>{{ i.text }}</td><td class="num">{{ i.ng }}</td><td class="num">{{ m.rate(i.rate) }}</td></tr>{% else %}<tr><td colspan="3">該当なし</td></tr>{% endfor %}</tbody></table>
+
+  {% if repeats %}
+  <h2>5. 繰り返し指摘されている項目</h2>
+  <table><thead><tr><th>部署</th><th>項目</th><th class="num">回数</th></tr></thead><tbody>
+  {% for x in repeats %}<tr><td>{{ x.department.name if x.department }}</td><td>{{ x.text }}</td><td class="num">{{ x.count }}</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+
+  <h2>6. 重大な指摘と対応状況</h2>
+  <table><thead><tr><th>番号</th><th>部署</th><th>指摘内容</th><th>状態</th><th>期限</th></tr></thead><tbody>
+  {% for x in major %}<tr><td class="nowrap">{{ x.no }}</td><td>{{ x.department.name if x.department }}</td><td>{{ x.title }}</td><td>{{ x.status_label }}</td><td class="nowrap">{{ x.due_date|d }}</td></tr>{% else %}<tr><td colspan="5">該当なし</td></tr>{% endfor %}</tbody></table>
+
+  <h2>7. 未完了の指摘（報告時点）</h2>
+  <table style="font-size:8.5pt"><thead><tr><th>番号</th><th>部署</th><th>指摘内容</th><th>状態</th><th>期限</th></tr></thead><tbody>
+  {% for x in open_list %}<tr><td class="nowrap">{{ x.no }}</td><td>{{ x.department.name if x.department }}</td><td>{{ x.title }}</td><td>{{ x.status_label }}</td><td class="nowrap {{ 'answer-ng' if x.is_overdue }}">{{ x.due_date|d }}</td></tr>{% else %}<tr><td colspan="5">なし</td></tr>{% endfor %}</tbody></table>
+
+  <h2>8. 良好事例</h2>
+  {% if goods %}<ul>{% for g in goods %}<li>{{ g.round.conducted_on|d }} {{ g.department.name if g.department }}：{{ g.text }}</li>{% endfor %}</ul>{% else %}<p>—</p>{% endif %}
+
+  <h2>9. 所見・今後の取り組み</h2>
+  <div contenteditable="true" style="min-height:22mm;border:1px dashed #b9c2bf;padding:2mm" title="印刷前にここへ直接入力できます"></div>
+</div>
+{% endblock %}

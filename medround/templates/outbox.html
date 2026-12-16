@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}送信待ち・入力途中{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>この端末の送信待ち・入力途中</h1><button id="send-all" class="btn">送信待ちをすべて送信</button></div>
+<div class="note">ラウンドの入力内容は、入力のたびにこの端末（ブラウザ）内に保存されます。電波が届かず送れなかった記録は「送信待ち」になり、通信が戻ると自動で送信されます。<br>
+ブラウザの履歴・サイトデータを消去すると、未送信の内容も消えます。共用端末では送信を確認してから終了してください。</div>
+<div class="card"><ul class="list" id="outbox-list"><li class="empty">読み込み中…</li></ul></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/outbox.js?v={{ APP_VERSION }}"></script>{% endblock %}

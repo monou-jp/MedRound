@@ -1,0 +1,5 @@
+﻿ログインID,氏名,役割,部署コード,メール,所属チーム,有効
+safety1,医療安全 太郎,lead,,,ANZEN,1
+ict1,感染 花子,lead,,,ICT,1
+w3head,3階 師長,dept,W3,,,1
+board1,委員長,viewer,,,,1

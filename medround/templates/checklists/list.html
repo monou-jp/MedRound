@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}チェックリスト{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>チェックリスト</h1></div>
+{% for rt, items in groups %}
+<div class="card" style="margin-bottom:1rem">
+  <div class="card-head"><h2>{{ m.rt(rt) }} <small class="muted">{{ rt.team_name }}</small></h2></div>
+  <ul class="list">
+  {% for cl, cur, draft in items %}
+    <li><span class="grow"><a href="/checklists/{{ cl.id }}"><b>{{ cl.name }}</b></a> {% if cl.is_sample %}<span class="sample-tag">サンプル</span>{% endif %}{% if not cl.active %}<span class="badge b-na">停止中</span>{% endif %}<br>
+      <small class="muted">{% if cur %}現行 第{{ cur.version_no }}版（{{ cur.valid_from|d }}〜）・{{ cur.items.count() }}項目{% else %}公開中の版なし{% endif %}{% if draft %}・<span class="badge b-warn">第{{ draft.version_no }}版 下書きあり</span>{% endif %}・割り当て {{ cl.assignments.count() }}件</small></span>
+      {% if cur %}<a class="btn sm sec" href="/checklists/{{ cl.id }}/v/{{ cur.id }}/print">紙の予備を印刷</a>{% endif %}
+    </li>
+  {% else %}<li class="empty">チェックリストがありません</li>{% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% if can('checklist.edit') %}
+<div class="card">
+  <h2 class="mt0">新しいチェックリスト</h2>
+  <form method="post" action="/checklists/new" class="form-row"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div><label>ラウンド種別</label><select name="round_type" required>{% for r in round_types %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div>
+    <div><label>名称</label><input type="text" name="name" required></div>
+    <div><label>説明</label><input type="text" name="description"></div>
+    <div style="align-self:end"><button class="btn">作成</button></div>
+  </form>
+  <p class="help">ラウンド種別の追加は「マスタ・管理 › ラウンド種別・チーム」から。Excelのチェック表は「CSV入出力」で項目を一括取込できます。</p>
+</div>
+{% endif %}
+{% endblock %}

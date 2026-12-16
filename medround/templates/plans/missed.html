@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}実施漏れ{% endblock %}
+{% block content %}
+<h1>実施漏れ・リマインド</h1>
+{% include "plans/_tabs.html" %}
+<form class="filters" method="get"><div><label>ラウンド種別</label><select name="round_type" data-autosubmit><option value="">すべて</option>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if rt == r.id }}>{{ r.name }}</option>{% endfor %}</select></div></form>
+<form method="post" action="/plans/remind"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="card table-wrap">
+  <h2 class="mt0">予定日を過ぎて未実施（{{ items|length }}件）</h2>
+  <table class="stack"><thead><tr><th><input type="checkbox" data-checkall="ids" aria-label="全選択"></th><th>予定日</th><th>種別</th><th>対象</th><th>責任者</th><th class="num">経過</th><th></th></tr></thead>
+  <tbody>{% for p in items %}
+    <tr><td><input type="checkbox" name="ids" value="{{ p.id }}" aria-label="選択"></td><td data-l="予定日" class="overdue nowrap">{{ p.planned_date|d(True) }}</td><td data-l="種別">{{ m.rt(p.round_type) }}</td><td data-l="対象"><a href="/plans/{{ p.id }}">{{ p.target_label }}</a></td>
+      <td data-l="責任者">{{ p.leader.name if p.leader else '未定' }}</td><td data-l="経過" class="num">{{ (today - p.planned_date).days }}日</td>
+      <td>{% if can('round.do') %}<a class="btn sm" href="/rounds/start?plan={{ p.id }}">実施</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">実施漏れはありません</td></tr>{% endfor %}</tbody></table>
+</div>
+<div class="card table-wrap" style="margin-top:1rem">
+  <h2 class="mt0">今後7日間の予定</h2>
+  <table class="stack"><thead><tr><th></th><th>予定日</th><th>種別</th><th>対象</th><th>責任者</th></tr></thead>
+  <tbody>{% for p in soon %}
+    <tr><td><input type="checkbox" name="ids" value="{{ p.id }}" aria-label="選択"></td><td data-l="予定日" class="nowrap">{{ p.planned_date|d(True) }}</td><td data-l="種別">{{ m.rt(p.round_type) }}</td><td data-l="対象"><a href="/plans/{{ p.id }}">{{ p.target_label }}</a></td><td data-l="責任者">{{ p.leader.name if p.leader else '未定' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">予定はありません</td></tr>{% endfor %}</tbody></table>
+</div>
+{% if can('plan.edit') %}<p><button class="btn">選択した計画の責任者・メンバーにリマインド通知</button></p>{% endif %}
+<p class="help">予定日の{{ S.get_int('remind_days_before') }}日前と実施漏れは、自動でも通知されます（運用設定で変更）。</p>
+</form>
+{% endblock %}

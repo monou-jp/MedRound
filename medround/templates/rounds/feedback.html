@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}フィードバック票{% endblock %}
+{% block content %}
+<div class="print-bar"><a class="btn sec" href="/rounds/{{ r.id }}">← 記録に戻る</a><button class="btn" onclick="window.print()">印刷 / PDF保存</button><span class="help">ブラウザの印刷で「PDFに保存」を選ぶとPDFになります</span></div>
+<div class="paper">
+  <div class="right" style="font-size:9pt">{{ hospital_name }}　{{ r.round_type.team_name or r.round_type.name }}</div>
+  <h1>{{ r.round_type.name }} 結果のお知らせ</h1>
+  <dl class="meta-grid">
+    <dt>対象部署</dt><dd>{{ r.department.name if r.department else '-' }}{% if r.location %}（{{ r.location.name }}）{% endif %}</dd>
+    <dt>実施日</dt><dd>{{ r.conducted_on|d(True) }}</dd>
+    <dt>実施者</dt><dd>{{ r.leader.name if r.leader }}{% if r.members_text %}、{{ r.members_text }}{% endif %}</dd>
+    <dt>チェック表</dt><dd>{{ v.checklist.name }}（第{{ v.version_no }}版）</dd>
+  </dl>
+  <div class="kpis">
+    <div><b>{{ m.rate(r.compliance) }}</b><span>遵守率（目標 {{ S.get_int('compliance_target') }}%）</span></div>
+    <div><b>{{ r.ok_count }}</b><span>適</span></div>
+    <div><b>{{ r.ng_count }}</b><span>否（改善をお願いする項目）</span></div>
+    <div><b>{{ r.score_avg if r.score_avg is not none else '-' }}</b><span>評価点</span></div>
+  </div>
+  {% if history|length > 1 %}<p style="font-size:9pt">遵守率の推移：{% for h in history %}{{ h.conducted_on.strftime('%m/%d') }} {{ m.rate(h.compliance) }}{% if not loop.last %} → {% endif %}{% endfor %}</p>{% endif %}
+
+  <h2>改善をお願いしたい事項</h2>
+  <table>
+    <thead><tr><th style="width:9%">番号</th><th>指摘内容</th><th style="width:9%">重要度</th><th style="width:14%">改善期限</th></tr></thead>
+    <tbody>
+    {% for x in findings if x.status != 'cancelled' %}
+    <tr><td>{{ x.no }}</td><td><b>{{ x.title }}</b>{% if x.detail %}<br><span style="font-size:9pt">{{ x.detail }}</span>{% endif %}</td><td>{{ x.severity_label }}</td><td>{{ x.due_date|d }}</td></tr>
+    {% else %}<tr><td colspan="4">改善をお願いする事項はありません。</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if repeats %}
+  <h2>繰り返し指摘されている項目</h2>
+  <table><thead><tr><th>項目</th><th style="width:15%">回数</th></tr></thead><tbody>
+  {% for x in repeats %}<tr><td>{{ x.text }}</td><td>{{ x.count }}回</td></tr>{% endfor %}</tbody></table>
+  {% endif %}
+
+  <h2>良かった点</h2>
+  {% if goods %}<ul>{% for g in goods %}<li>{{ g.text }}</li>{% endfor %}</ul>{% else %}<p>—</p>{% endif %}
+
+  <h2>総評</h2>
+  <p style="white-space:pre-wrap;min-height:12mm">{{ r.summary }}</p>
+
+  <h2>チェック結果</h2>
+  <table style="font-size:8.5pt">
+    <thead><tr><th>項目</th><th style="width:16%">結果</th><th style="width:30%">コメント</th></tr></thead>
+    <tbody>{% for row in rows %}
+      {% if row.new_section and row.item.section %}<tr class="section-row"><td colspan="3">{{ row.item.section }}</td></tr>{% endif %}
+      <tr><td>{{ row.item.text }}</td><td class="{{ 'answer-ng' if row.a and row.a.result == 'ng' else ('answer-ok' if row.a and row.a.result == 'ok') }}">{{ row.value }}{% if row.a and row.a.result in ('ok','ng') and row.item.eval_type != 'yesno' %}（{{ row.a.result_label }}）{% endif %}</td><td>{{ row.a.comment if row.a }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p style="font-size:9pt;margin-top:5mm">{{ S.get('feedback_footer') }}</p>
+  <div class="sign"><div>部署長</div><div>確認</div></div>
+</div>
+{% endblock %}

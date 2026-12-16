@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}部署×月{% endblock %}
+{% block content %}
+{% set dep = None %}
+<h1>部署 × 月 の遵守率</h1>
+{{ m.period_filter('/reports/matrix', s, e, rt, None, round_types, []) }}
+{% include "reports/_tabs.html" %}
+<div class="card table-wrap">
+<table class="heat"><thead><tr><th style="text-align:left">部署</th>{% for mo in months %}<th>{{ mo[2:]|replace('-','/') }}</th>{% endfor %}</tr></thead><tbody>
+{% for d in deps %}<tr><td style="text-align:left" class="nowrap">{{ d.name }}</td>
+  {% for mo in months %}{% set v = data[d.id].get(mo) %}
+  <td class="{% if v is none %}h0{% elif v < target - 20 %}h1{% elif v < target - 10 %}h2{% elif v < target %}h3{% elif v < 98 %}h4{% else %}h5{% endif %}">{{ '%.0f'|format(v) if v is not none else '' }}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="13" class="empty">データがありません</td></tr>{% endfor %}</tbody></table>
+<p class="help">色：赤＝目標より20pt以上低い／橙＝10pt以上低い／黄緑＝目標未満／緑＝目標以上（目標 {{ target }}%）</p>
+</div>
+{% endblock %}

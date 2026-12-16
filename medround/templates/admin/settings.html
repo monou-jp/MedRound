@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}運用設定{% endblock %}
+{% block content %}
+<h1>運用設定</h1>
+{{ m.admin_nav(path, can) }}
+{% if demo_mode %}<div class="note">デモモードでは、メール送信・連携APIキー・サーバURL・バックアップに関する設定は変更できません。</div>{% endif %}
+<div class="note warn"><span class="sample-tag">サンプル値</span> の付いた項目は、初期値が例示です。院内の規程・委員会の決定に合わせて設定してください。</div>
+<form method="post" class="card"><input type="hidden" name="_csrf" value="{{ csrf }}">
+  {% for it in items %}
+  <div style="padding:.4rem 0;border-bottom:1px solid var(--line-soft)">
+    <label>{{ it.label }} {% if it.sample %}<span class="sample-tag">サンプル値</span>{% endif %}</label>
+    {% if it.kind == 'bool' %}<select name="{{ it.key }}" style="max-width:12rem"><option value="1" {{ 'selected' if it.value in ('1',1) }}>はい・有効</option><option value="0" {{ 'selected' if it.value not in ('1',1) }}>いいえ・無効</option></select>
+    {% elif it.kind == 'textarea' %}<textarea name="{{ it.key }}" rows="2">{{ it.value }}</textarea>
+    {% elif it.kind == 'password' %}<input type="password" name="{{ it.key }}" placeholder="{{ '（設定済み・変更する場合のみ入力）' if it.value else '' }}" autocomplete="new-password">
+      {% if it.value %}<label class="inline"><input type="checkbox" name="{{ it.key }}__clear" value="1"> 設定を削除する（空欄に戻す）</label>{% endif %}
+    {% else %}<input type="{{ 'number' if it.kind == 'int' else 'text' }}" name="{{ it.key }}" value="{{ it.value }}" style="{{ 'max-width:12rem' if it.kind == 'int' }}">{% endif %}
+    {% if it.desc %}<div class="help">{{ it.desc }}{% if it.sample %}（初期値 {{ it.default }}）{% endif %}</div>{% endif %}
+  </div>
+  {% endfor %}
+  <p><button class="btn">保存</button></p>
+</form>
+{% endblock %}

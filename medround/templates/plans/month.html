@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as mc with context %}
+{% block title %}計画 {{ y }}年{{ m }}月{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>ラウンド計画　{{ y }}年{{ m }}月</h1>
+  <div class="actions"><a class="btn sm sec" href="?month={{ prev_m }}&round_type={{ rt or '' }}&mine={{ mine }}">← 前月</a><a class="btn sm sec" href="?round_type={{ rt or '' }}&mine={{ mine }}">今月</a><a class="btn sm sec" href="?month={{ next_m }}&round_type={{ rt or '' }}&mine={{ mine }}">翌月 →</a></div></div>
+{% include "plans/_tabs.html" %}
+<form class="filters" method="get"><input type="hidden" name="month" value="{{ '%04d-%02d'|format(y, m) }}">
+  <div><label>ラウンド種別</label><select name="round_type" data-autosubmit><option value="">すべて</option>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if rt == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+  <div><label>担当</label><select name="mine" data-autosubmit><option value="">全員</option><option value="1" {{ 'selected' if mine == '1' }}>自分の担当のみ</option></select></div>
+</form>
+<div class="cal">
+  {% for w in '月火水木金土日' %}<div class="hd">{{ w }}</div>{% endfor %}
+  {% for week in cal %}{% for d in week %}
+  <div class="day {{ 'other' if d.month != m }} {{ 'today' if d == today }}">
+    <div class="dn"><span>{{ d.day }}</span>{% if can('plan.edit') and d.month == m %}<a href="/plans/new?date={{ d }}" title="この日に計画を追加">＋</a>{% endif %}</div>
+    {% for p in by_day.get(d, []) %}
+      <a class="ev {{ p.status }} {{ 'missed' if p.is_missed }}" style="--c:{{ p.round_type.color }}" href="/plans/{{ p.id }}" title="{{ p.round_type.name }} {{ p.target_label }}（{{ p.status_label }}）">{{ p.round_type.name[:4] }} {{ p.target_label }}</a>
+    {% endfor %}
+  </div>
+  {% endfor %}{% endfor %}
+</div>
+<div class="card cal-list"><ul class="list">
+  {% for p in plans %}<li><span class="nowrap {{ 'overdue' if p.is_missed }}">{{ p.planned_date|d(True) }}</span><span class="grow">{{ mc.rt(p.round_type) }} <a href="/plans/{{ p.id }}">{{ p.target_label }}</a></span><span class="badge {{ 'b-ok' if p.status=='done' else ('b-ng' if p.is_missed else 'b-outline') }}">{{ '実施漏れ' if p.is_missed else p.status_label }}</span></li>
+  {% else %}<li class="empty">計画はありません</li>{% endfor %}
+</ul></div>
+<p class="help">凡例：取り消し線＝実施済／赤背景＝実施漏れ（予定日を過ぎて未実施）／薄い表示＝中止</p>
+{% endblock %}

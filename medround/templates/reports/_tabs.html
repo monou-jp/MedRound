@@ -1,0 +1,9 @@
+<div class="actions no-print" style="margin-bottom:.8rem">
+  {% set qs = 'from=' ~ s ~ '&to=' ~ e ~ '&round_type=' ~ (rt or '') ~ '&department=' ~ (dep or '') %}
+  <a class="btn sm {{ '' if path == '/reports' else 'sec' }}" href="/reports?{{ qs }}">分析ダッシュボード</a>
+  <a class="btn sm {{ '' if path == '/reports/matrix' else 'sec' }}" href="/reports/matrix?{{ qs }}">部署×月 ヒートマップ</a>
+  <a class="btn sm {{ '' if path == '/reports/items' else 'sec' }}" href="/reports/items?{{ qs }}">項目別遵守率</a>
+  <a class="btn sm sec" href="/reports/committee?{{ qs }}">委員会報告書</a>
+  <a class="btn sm sec" href="/reports/audit?{{ qs }}">監査・第三者評価用</a>
+  <a class="btn sm sec" href="/reports/audit.zip?{{ qs }}">監査用CSV一式(zip)</a>
+</div>

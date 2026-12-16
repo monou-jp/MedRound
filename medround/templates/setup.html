@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}初期設定{% endblock %}
+{% block content %}
+<div class="login-wrap"><div class="card login-card" style="width:min(560px,100%)">
+  <div class="logo">{% include "_logo.svg" %}</div>
+  <h1 class="center">{{ APP_NAME }} 初期設定</h1>
+  <p class="muted">最初の管理者アカウントと病院の基本情報を登録します。あとから「運用設定」で変更できます。</p>
+  {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+  <form method="post">
+    {% if need_token %}
+    <fieldset><legend>セットアップトークン</legend>
+      <label>トークン</label><input type="text" name="setup_token" required autocomplete="off" autocapitalize="off">
+      <div class="help">サーバ以外の端末から初期設定するときに必要です。<code>python manage.py run</code> の起動時に表示されるトークン、
+        またはサーバの <code>data/setup_token.txt</code> の内容を入力してください（<code>python manage.py setup-token</code> でも表示できます）。</div>
+    </fieldset>
+    {% endif %}
+    <fieldset><legend>病院</legend>
+      <label>病院名</label><input type="text" name="hospital_name" value="{{ request_hospital or '' }}" placeholder="例：○○病院" required>
+      <label>院内サーバのURL（QRコード用・任意）</label><input type="text" name="base_url" placeholder="例：http://192.168.1.10:8080">
+      <div class="help">スマホのカメラでQRを読んだときに開くURLです。空欄なら、いまアクセスしているURLを使います。</div>
+      <label>年度開始月</label><select name="fiscal_start_month">{% for m in range(1,13) %}<option value="{{ m }}" {{ 'selected' if m == 4 }}>{{ m }}月</option>{% endfor %}</select>
+    </fieldset>
+    <fieldset><legend>管理者</legend>
+      <label>ログインID</label><input type="text" name="login_id" required autocomplete="username">
+      <label>氏名</label><input type="text" name="name" required>
+      <label>パスワード（8文字以上・英字と数字）</label><input type="password" name="password" required autocomplete="new-password">
+      <label>パスワード（確認）</label><input type="password" name="password2" required autocomplete="new-password">
+    </fieldset>
+    <fieldset><legend>初期データ</legend>
+      <label class="inline"><input type="checkbox" name="samples" value="1" checked> サンプルのラウンド種別・チェックリストを作成（医療安全・感染対策・5S・防火防災・褥瘡・NST）</label>
+      <div class="help">サンプルの項目・数値は例示です。院内マニュアルに合わせて改訂してから運用してください。</div>
+      <label class="inline"><input type="checkbox" name="demo" value="1"> 動作確認用のダミーデータ（架空の部署・職員・記録）も入れる</label>
+      <div class="help">ダミーの職員アカウントは安全のため「停止」状態で作成されます。役割ごとの画面を試す場合は、デモモード（<code>MEDROUND_DEMO=1</code>）で起動してください。</div>
+    </fieldset>
+    <button class="btn block lg">設定して開始</button>
+  </form>
+</div></div>
+{% endblock %}

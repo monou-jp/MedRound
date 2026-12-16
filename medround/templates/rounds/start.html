@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ラウンド開始{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>ラウンドを始める</h1><a class="btn sec" href="/scan">QRコードで場所を選ぶ</a></div>
+
+{% if loc or dep %}
+<div class="card" style="margin-bottom:1rem">
+  <div class="crumbs">対象</div>
+  <h2 class="mt0">{% if loc %}{{ loc.name }} <span class="badge b-outline">{{ loc.kind_label }}</span>{% endif %}{% if dep %} <small class="muted">{{ dep.name }}</small>{% endif %}</h2>
+  {% if plans %}
+  <h3>この対象の計画</h3>
+  <ul class="list">{% for p in plans %}
+    <li><span class="nowrap {{ 'overdue' if p.is_missed }}">{{ p.planned_date|d(True) }}</span><span class="grow">{{ m.rt(p.round_type) }} {{ p.target_label }}{% if p.checklist %}<br><small class="muted">{{ p.checklist.name }}</small>{% endif %}</span><a class="btn sm" href="/rounds/start?plan={{ p.id }}">この計画で実施</a></li>
+  {% endfor %}</ul>
+  {% endif %}
+  <h3>使えるチェックリスト</h3>
+  <ul class="list">{% for cl in cands %}
+    <li><span class="grow">{{ m.rt(cl.round_type) }} <b>{{ cl.name }}</b> <small class="muted">第{{ cl.current_version().version_no }}版</small></span>
+      <a class="btn" href="/rounds/new?checklist={{ cl.id }}{% if dep %}&department={{ dep.id }}{% endif %}{% if loc %}&location={{ loc.id }}{% endif %}">開始</a></li>
+  {% else %}<li class="empty">この対象に割り当てられたチェックリストがありません。下の「すべてのチェックリスト」から選べます。</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if my_plans %}
+<div class="card" style="margin-bottom:1rem">
+  <h2 class="mt0">あなたが担当の計画</h2>
+  <ul class="list">{% for p in my_plans %}
+    <li><span class="nowrap {{ 'overdue' if p.is_missed }}">{{ p.planned_date|d(True) }}</span><span class="grow">{{ m.rt(p.round_type) }} {{ p.target_label }}</span><a class="btn sm" href="/rounds/start?plan={{ p.id }}">実施</a></li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 class="mt0">対象とチェックリストを選ぶ</h2>
+  <form method="get" action="/rounds/start" class="form-row">
+    <div><label>部署</label><select name="department" data-autosubmit><option value="">選択</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dep and dep.id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+    <div><label>場所・設備</label><select name="location" data-autosubmit><option value="">選択</option>{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if loc and loc.id == l.id }}>{{ l.name }}</option>{% endfor %}</select></div>
+  </form>
+  <details style="margin-top:1rem"><summary>すべてのチェックリスト（割り当てに関係なく選ぶ）</summary>
+    <form method="get" action="/rounds/new" class="form-row">
+      <div><label>チェックリスト</label><select name="checklist" required>{% for cl in all_checklists %}{% if cl.current_version() %}<option value="{{ cl.id }}">{{ cl.round_type.name }}：{{ cl.name }}</option>{% endif %}{% endfor %}</select></div>
+      <div><label>部署</label><select name="department"><option value="">（入力画面で選ぶ）</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dep and dep.id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      {% if loc %}<input type="hidden" name="location" value="{{ loc.id }}">{% endif %}
+      <div style="align-self:end"><button class="btn">開始</button></div>
+    </form>
+  </details>
+</div>
+{% endblock %}

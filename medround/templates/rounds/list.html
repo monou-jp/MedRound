@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ラウンド記録{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>ラウンド記録</h1>
+  {% if can('csv.import') %}<a class="btn sm sec" href="/admin/csv/export/rounds?from={{ d1 or '' }}&to={{ d2 or '' }}&round_type={{ rt or '' }}&department={{ dep or '' }}">CSV出力</a>{% endif %}</div>
+<form class="filters" method="get">
+  <div><label>ラウンド種別</label><select name="round_type"><option value="">すべて</option>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if rt == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+  <div><label>部署</label><select name="department"><option value="">すべて</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dep == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div><label>開始</label><input type="date" name="from" value="{{ d1 or '' }}"></div>
+  <div><label>終了</label><input type="date" name="to" value="{{ d2 or '' }}"></div>
+  <div><button class="btn sm">絞り込み</button></div>
+</form>
+<div class="card table-wrap">
+<table class="stack">
+  <thead><tr><th>実施日</th><th>種別</th><th>対象</th><th>チェックリスト</th><th>記録者</th><th class="num">適/否</th><th class="num">遵守率</th><th class="num">評価点</th><th>指摘</th></tr></thead>
+  <tbody>
+  {% for r in pager.items %}
+  <tr>
+    <td data-l="実施日" class="nowrap"><a href="/rounds/{{ r.id }}">{{ r.conducted_on|d }}</a></td>
+    <td data-l="種別">{{ m.rt(r.round_type) }}</td>
+    <td data-l="対象"><a href="/rounds/{{ r.id }}">{{ r.target_label }}</a></td>
+    <td data-l="チェックリスト"><small>{{ r.checklist_version.checklist.name }} 第{{ r.checklist_version.version_no }}版</small></td>
+    <td data-l="記録者">{{ r.leader.name if r.leader else '' }}</td>
+    <td data-l="適/否" class="num">{{ r.ok_count }} / <span class="{{ 'overdue' if r.ng_count }}">{{ r.ng_count }}</span></td>
+    <td data-l="遵守率" class="num">{{ m.rate(r.compliance, S.get_int('compliance_target')) }}</td>
+    <td data-l="評価点" class="num">{{ r.score_avg if r.score_avg is not none else '-' }}</td>
+    <td data-l="指摘">{% set n = r.findings.count() %}{% if n %}<span class="badge b-warn">{{ n }}件</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="empty">記録がありません</td></tr>{% endfor %}
+  </tbody>
+</table>
+{{ m.pager(pager) }}
+</div>
+{% endblock %}

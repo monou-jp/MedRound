@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+<h1>ユーザー</h1>
+{{ m.admin_nav(path, can) }}
+<div class="actions" style="margin-bottom:.8rem"><a class="btn" href="/masters/users/new">＋ ユーザーを追加</a>
+  <form method="get" class="actions"><select name="role" data-autosubmit style="width:auto"><option value="">すべての役割</option>{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if role == k }}>{{ v }}</option>{% endfor %}</select></form></div>
+<div class="card table-wrap">
+  <table class="stack"><thead><tr><th>ログインID</th><th>氏名</th><th>役割</th><th>部署</th><th>所属チーム</th><th>最終ログイン</th><th>状態</th><th></th></tr></thead><tbody>
+  {% for u in items %}
+  <tr><td data-l="ID">{{ u.login_id }}</td><td data-l="氏名">{{ u.name }}</td><td data-l="役割">{{ ROLES[u.role] }}</td><td data-l="部署">{{ u.department.name if u.department }}</td>
+    <td data-l="チーム">{% for t in teams.get(u.id, []) %}{{ m.rt(t) }} {% endfor %}</td><td data-l="最終ログイン"><small>{{ u.last_login|dt }}</small></td>
+    <td data-l="状態">{% if not u.active %}<span class="badge b-na">停止</span>{% elif u.locked_until and u.locked_until > now %}<span class="badge b-ng">ロック中</span>{% else %}<span class="badge b-ok">有効</span>{% endif %}</td>
+    <td class="nowrap"><a class="btn sm sec" href="/masters/users/{{ u.id }}">編集</a>
+      <form method="post" action="/masters/users/{{ u.id }}/reset" style="display:inline" data-confirm="{{ u.name }} さんのパスワードをリセットしますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm sec">PWリセット</button></form></td></tr>
+  {% endfor %}</tbody></table>
+</div>
+<div class="card" style="margin-top:1rem"><h2 class="mt0">役割と権限</h2>
+  <table>{% for k, v in ROLES.items() %}<tr><th>{{ v }}</th><td>{{ {'admin':'全機能。ユーザー・マスタ・設定・バックアップ・監査ログ','lead':'チェックリスト作成・改訂、計画、ラウンド実施、指摘の承認、全体閲覧・帳票','rounder':'ラウンド実施、指摘作成、所属チームの指摘の承認、全体閲覧・帳票','dept':'自部署のラウンド結果の閲覧、指摘への改善報告','viewer':'全体の閲覧・分析・帳票出力（入力不可）'}[k] }}</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

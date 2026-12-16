@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}ログイン{% endblock %}
+{% block content %}
+<div class="login-wrap"><div class="card login-card">
+  <div class="logo">{% include "_logo.svg" %}</div>
+  <h1 class="center" style="margin-bottom:.2rem">{{ APP_NAME }}</h1>
+  <p class="center muted" style="margin-top:0">{{ hospital_name }}／院内ラウンド記録</p>
+  {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+  <form method="post" id="login-form">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>ログインID</label><input type="text" name="login_id" autocomplete="username" autocapitalize="off" required autofocus>
+    <label>パスワード</label><input type="password" name="password" autocomplete="current-password" required>
+    <p><button class="btn block lg">ログイン</button></p>
+  </form>
+  {% if demo_mode and demo_users %}
+  <div class="note demo-users">デモ用アカウント（パスワードはすべて <b>demo1234</b>）<br>
+    {% for u in demo_users %}<button type="button" class="btn sm sec" data-login="{{ u.login_id }}">{{ u.login_id }}</button>{% endfor %}
+    <div class="help">anzen・ict：ラウンド責任者／rounder：実施者／w3・w4・opd：部署責任者／viewer：委員会（閲覧）／admin：管理者</div>
+  </div>
+  <script>document.querySelectorAll("[data-login]").forEach(function(b){b.onclick=function(){var f=document.getElementById("login-form");f.login_id.value=b.dataset.login;f.password.value="demo1234";f.submit();};});</script>
+  {% endif %}
+</div></div>
+{% endblock %}

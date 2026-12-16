@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ cl.name }} 印刷{% endblock %}
+{% block content %}
+<div class="print-bar"><a class="btn sec" href="/checklists/{{ cl.id }}">← 戻る</a><button class="btn" onclick="window.print()">印刷</button><span class="help">システム停止時・BCP用の紙の予備です。記入後はシステムへ入力してください。</span></div>
+<div class="paper">
+  <div class="right" style="font-size:9pt">{{ hospital_name }}　第{{ v.version_no }}版（{{ v.valid_from|d }}〜）</div>
+  <h1>{{ cl.name }}</h1>
+  <dl class="meta-grid"><dt>部署・場所</dt><dd>　</dd><dt>実施日</dt><dd>　　年　　月　　日</dd><dt>実施者</dt><dd>　</dd><dt>メンバー</dt><dd>　</dd></dl>
+  <table>
+    <thead><tr><th style="width:5%">#</th><th>確認項目</th><th style="width:22%">評価</th><th style="width:25%">コメント</th></tr></thead>
+    <tbody>{% set ns = namespace(sec=None) %}{% for it in items %}
+      {% if it.section != ns.sec %}<tr class="section-row"><td colspan="4">{{ it.section }}</td></tr>{% set ns.sec = it.section %}{% endif %}
+      <tr><td>{{ loop.index }}</td><td>{{ it.text }}{% if it.guidance %}<br><small>{{ it.guidance }}</small>{% endif %}</td>
+        <td style="font-size:9pt">{% if it.eval_type == 'yesno' %}適 ・ 否{% elif it.eval_type == 'scale' %}{% for i in range(1, it.scale_max+1) %}{{ i }}{{ ' ・ ' if not loop.last }}{% endfor %}{% elif it.eval_type == 'number' %}（　　　）{{ it.unit }}{% endif %}{% if it.allow_na and it.eval_type != 'text' %} ・ 対象外{% endif %}</td><td></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <h2>総評</h2><div style="height:25mm;border:1px solid #b9c2bf"></div>
+</div>
+{% endblock %}

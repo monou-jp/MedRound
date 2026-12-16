@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}部署{% endblock %}
+{% block content %}
+<h1>部署</h1>
+{{ m.admin_nav(path, can) }}
+<div class="grid g2">
+<div class="card table-wrap">
+  <table class="stack"><thead><tr><th>コード</th><th>名称</th><th>区分</th><th class="num">順</th><th>状態</th><th></th></tr></thead><tbody>
+  {% for d in items %}<tr><td data-l="コード">{{ d.code }}</td><td data-l="名称">{{ d.name }}</td><td data-l="区分">{{ d.category }}</td><td data-l="順" class="num">{{ d.sort }}</td><td data-l="状態">{{ '有効' if d.active else '停止' }}</td>
+    <td>{% if can('master.edit') %}<a class="btn sm sec" href="?edit={{ d.id }}">編集</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="empty">部署がありません</td></tr>{% endfor %}</tbody></table>
+</div>
+{% if can('master.edit') %}
+<div class="card">
+  <h2 class="mt0">{{ '部署を編集' if edit else '部署を追加' }}</h2>
+  <form method="post" action="/masters/departments/save"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ edit.id if edit else '' }}">
+    <label>コード</label><input type="text" name="code" value="{{ edit.code if edit else '' }}" required>
+    <label>名称</label><input type="text" name="name" value="{{ edit.name if edit else '' }}" required>
+    <label>区分</label><input type="text" name="category" value="{{ edit.category if edit else '' }}" placeholder="病棟／外来／中央部門／事務 など" list="cats">
+    <datalist id="cats"><option value="病棟"><option value="外来"><option value="中央部門"><option value="事務"></datalist>
+    <label>表示順</label><input type="number" name="sort" value="{{ edit.sort if edit else (items|length * 10) }}">
+    <label>状態</label><select name="active"><option value="1">有効</option><option value="0" {{ 'selected' if edit and not edit.active }}>停止</option></select>
+    <p class="actions"><button class="btn">保存</button>{% if edit %}<a class="btn sec" href="/masters/departments">キャンセル</a>{% endif %}</p>
+  </form>
+  <p class="help">記録の整合性を保つため、部署は削除せず「停止」にします。CSVでの一括登録は「CSV入出力」から。</p>
+</div>{% endif %}
+</div>
+{% endblock %}

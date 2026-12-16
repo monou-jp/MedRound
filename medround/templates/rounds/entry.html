@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}ラウンド入力{% endblock %}
+{% block content %}
+<div class="entry-head" style="--c:{{ cl.round_type.color }}">
+  <div class="crumbs">{{ cl.round_type.name }}・第{{ v.version_no }}版</div>
+  <h1>{{ cl.name }}</h1>
+  <div>{% if loc %}<b>{{ loc.name }}</b> {% endif %}{% if dep %}<span class="muted">{{ dep.name }}</span>{% endif %}
+    {% if plan %}<span class="badge b-brand">計画 {{ plan.planned_date|d }}</span>{% endif %}</div>
+  {% if definition.prev %}<div class="help">前回：{{ definition.prev.date }}（遵守率 {{ definition.prev.compliance if definition.prev.compliance is not none else '-' }}%）。前回「否」の項目に印を付けています。</div>{% endif %}
+  {% if cl.round_type.contains_personal_info %}<div class="note warn">このラウンドは患者情報を含む可能性があります。氏名は記載せず、病室番号・イニシャル等で記録してください。閲覧は記録されます。</div>{% endif %}
+  <div id="ver-note" class="note hidden"></div>
+</div>
+
+<div class="card" style="margin-bottom:.6rem">
+  <div class="form-row">
+    <div><label>実施日</label><input type="date" id="m_conducted_on"></div>
+    {% if not dep %}<div><label>対象部署（必須）</label><select id="m_department_id"><option value="">選択してください</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div><label>同行メンバー</label><input type="text" id="m_members_text" value="{{ members_default }}" placeholder="例：佐藤、鈴木"></div>
+  </div>
+</div>
+
+<div class="progress"><div class="bar"><i></i></div><span id="progress-text"></span><span class="save-state" id="save-state"></span></div>
+
+<div id="items"><p class="muted">読み込み中…（JavaScript が必要です）</p></div>
+
+<div class="card" style="margin-top:1rem">
+  <h2 class="mt0">総評・良好事例</h2>
+  <label>総評（部署へのフィードバック）</label><textarea id="m_summary" rows="3"></textarea>
+  <label>良好事例（院内で共有したい取り組み）</label><textarea id="m_good_summary" rows="2"></textarea>
+  <label>全体の写真</label>
+  <div class="item-tools"><span id="general-cam"></span></div>
+  <div class="thumbs" id="general-thumbs"></div>
+</div>
+
+<div id="submit-msg"></div>
+<div class="submit-bar">
+  <button type="button" class="btn sec" id="btn-discard" style="flex:0 0 auto">破棄</button>
+  <button type="button" class="btn lg" id="btn-submit">記録を送信</button>
+</div>
+<p class="help">入力内容はこの端末に自動保存されます。電波が届かない場所でも入力を続けられ、送信できなかった場合は電波が戻ったときに自動で送信します。</p>
+<script type="application/json" id="round-def">{{ definition|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/round.js?v={{ APP_VERSION }}"></script>{% endblock %}

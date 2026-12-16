@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}バックアップ{% endblock %}
+{% block content %}
+<h1>バックアップと復元</h1>
+{{ m.admin_nav(path, can) }}
+<div class="grid g2">
+<div class="card">
+  <h2 class="mt0">バックアップを作成</h2>
+  <p class="help">データベースと写真を1つのzipにまとめます。稼働中でも作成できます。保存先：<code>{{ backup_dir }}</code></p>
+  <form method="post" action="/admin/backup/create" class="actions"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="text" name="note" placeholder="メモ（任意）" style="max-width:18rem"><button class="btn">今すぐ作成</button></form>
+  <div class="note">自動バックアップ：運用設定で有効にすると1日1回作成し、設定した世代数を保持します。院外への持ち出しが必要な場合は、外付けメディアやNASへのコピーを院内規程に沿って行ってください（暗号化を推奨）。</div>
+</div>
+<div class="card">
+  <h2 class="mt0">復元</h2>
+  <form method="post" action="/admin/backup/restore" enctype="multipart/form-data" data-confirm="現在のデータをバックアップの内容で置き換えます。よろしいですか？"><input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>一覧から選ぶ</label><select name="name"><option value="">-</option>{% for b in items %}<option value="{{ b.name }}">{{ b.name }}</option>{% endfor %}</select>
+    <label>またはファイルをアップロード</label><input type="file" name="file" accept=".zip">
+    <label>確認のため「復元する」と入力</label><input type="text" name="confirm" autocomplete="off">
+    <p><button class="btn danger">復元</button></p>
+  </form>
+  <p class="help">復元の直前に、現在の状態を「prerestore」として自動保存します。復元後はサーバの再起動を推奨します。</p>
+</div>
+</div>
+<div class="card table-wrap" style="margin-top:1rem">
+  <table class="stack"><thead><tr><th>ファイル</th><th>種類</th><th>作成日時</th><th class="num">サイズ</th><th></th></tr></thead><tbody>
+  {% for b in items %}<tr><td data-l="ファイル">{{ b.name }}</td><td data-l="種類">{{ {'auto':'自動','manual':'手動','prerestore':'復元前'}.get(b.kind, b.kind) }}</td><td data-l="作成">{{ b.mtime|dt }}</td><td data-l="サイズ" class="num">{{ (b.size / 1024 / 1024)|round(2) }} MB</td>
+    <td class="nowrap"><a class="btn sm sec" href="/admin/backup/download/{{ b.name }}">ダウンロード</a>
+      <form method="post" action="/admin/backup/delete/{{ b.name }}" style="display:inline" data-confirm="削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm sec">削除</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="empty">バックアップはまだありません</td></tr>{% endfor %}</tbody></table>
+</div>
+{% endblock %}

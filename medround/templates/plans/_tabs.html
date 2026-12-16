@@ -1,0 +1,6 @@
+<div class="actions" style="margin-bottom:.8rem">
+  <a class="btn sm {{ '' if path == '/plans' else 'sec' }}" href="/plans">月間カレンダー</a>
+  <a class="btn sm {{ '' if path == '/plans/year' else 'sec' }}" href="/plans/year">年間計画表</a>
+  <a class="btn sm {{ '' if path == '/plans/missed' else 'sec' }}" href="/plans/missed">実施漏れ・リマインド</a>
+  {% if can('plan.edit') %}<a class="btn sm {{ '' if path == '/plans/bulk' else 'sec' }}" href="/plans/bulk">年間計画の一括作成</a><a class="btn sm" href="/plans/new">＋ 計画を追加</a>{% endif %}
+</div>

@@ -1,0 +1,21 @@
+<div class="table-wrap"><table class="stack">
+  <thead><tr><th>#</th><th>区分</th><th>コード</th><th>項目</th><th>評価方法</th><th>基準</th><th>写真</th><th>対象外</th>{% if editable %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for it in items %}
+  <tr id="item-{{ it.id }}">
+    <td data-l="#">{{ loop.index }}</td><td data-l="区分">{{ it.section }}</td><td data-l="コード"><small>{{ it.item_code }}</small></td>
+    <td data-l="項目">{{ it.text }}{% if it.guidance %}<br><small class="muted">{{ it.guidance }}</small>{% endif %}{% if it.basis %}<br><small class="muted">根拠：{{ it.basis }}</small>{% endif %}</td>
+    <td data-l="評価方法" class="nowrap">{{ it.eval_label }}{% if it.eval_type == 'scale' %}（1〜{{ it.scale_max }}）{% endif %}</td>
+    <td data-l="基準" class="nowrap">{% if it.eval_type == 'scale' %}{{ it.pass_value or ('設定値 ' ~ S.get('scale_pass_ratio') ~ '%') }}以上で適{% elif it.eval_type == 'number' and (it.num_min is not none or it.num_max is not none) %}{{ it.num_min if it.num_min is not none }}〜{{ it.num_max if it.num_max is not none }}{{ it.unit }}{% elif it.eval_type == 'number' %}記録のみ（{{ it.unit }}）{% endif %}</td>
+    <td data-l="写真">{{ photo_req[it.photo_required] }}</td>
+    <td data-l="対象外">{{ '可' if it.allow_na else '不可' }}</td>
+    {% if editable %}<td class="nowrap">
+      <a class="btn sm sec" href="?item={{ it.id }}#edit">編集</a>
+      <form method="post" action="/checklists/{{ cl.id }}/draft/item/{{ it.id }}/up" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm sec" title="上へ">↑</button></form>
+      <form method="post" action="/checklists/{{ cl.id }}/draft/item/{{ it.id }}/down" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm sec" title="下へ">↓</button></form>
+      <form method="post" action="/checklists/{{ cl.id }}/draft/item/{{ it.id }}/delete" style="display:inline" data-confirm="この項目を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm danger" title="削除">×</button></form>
+    </td>{% endif %}
+  </tr>
+  {% else %}<tr><td colspan="9" class="empty">項目がありません</td></tr>{% endfor %}
+  </tbody>
+</table></div>

@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.vscode
+.venv
+venv
+data
+wheels
+**/__pycache__
+*.pyc
+.pytest_cache

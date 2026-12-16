@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}CSV入出力{% endblock %}
+{% block content %}
+<h1>CSV入出力</h1>
+{{ m.admin_nav(path, can) }}
+<div class="note">Excelの台帳から移行するときは、まず「ひな形」をダウンロードして列を合わせ、CSV（UTF-8 または Shift_JIS）で保存して取り込んでください。出力ファイルはBOM付きUTF-8なので、Excelでそのまま開けます。同梱の <code>sample_data/</code> フォルダにサンプルCSV（部署・場所・機器台帳・ユーザー・計画・チェック項目）があります。</div>
+<div class="grid g2">
+{% if user.role == 'admin' %}
+  {% for kind, title, desc in [
+      ('departments','部署','コードが同じ行は上書き更新'),
+      ('locations','場所・設備','医療機器点検管理システム（MedEquip等）の機器台帳CSVもそのまま取り込めます（管理番号→コード、機器名→名称、設置部署→部署）'),
+      ('users','ユーザー','新規ユーザーには仮パスワードを発行し、初回ログイン時に変更を求めます')] %}
+  <div class="card">
+    <h2 class="mt0">{{ title }}</h2><p class="help">{{ desc }}</p>
+    <div class="actions"><a class="btn sm sec" href="/admin/csv/export/{{ kind }}">出力</a><a class="btn sm sec" href="/admin/csv/export/template_{{ kind }}">ひな形</a></div>
+    <form method="post" action="/admin/csv/import/{{ kind }}" enctype="multipart/form-data" class="actions" style="margin-top:.6rem"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".csv,text/csv" required style="max-width:16rem">
+      {% if kind == 'locations' %}<select name="default_kind" style="width:auto"><option value="area">種類未指定→場所</option><option value="equipment">種類未指定→設備</option></select>{% endif %}
+      <button class="btn sm">取込</button></form>
+  </div>
+  {% endfor %}
+{% endif %}
+  <div class="card">
+    <h2 class="mt0">ラウンド計画</h2><p class="help">1行＝1回の予定。取込は追加のみ（既存の計画は変更しません）</p>
+    <div class="actions"><a class="btn sm sec" href="/admin/csv/export/plans?from={{ s }}&to={{ e }}">今年度を出力</a><a class="btn sm sec" href="/admin/csv/export/template_plans">ひな形</a></div>
+    <form method="post" action="/admin/csv/import/plans" enctype="multipart/form-data" class="actions" style="margin-top:.6rem"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".csv,text/csv" required style="max-width:16rem"><button class="btn sm">取込</button></form>
+  </div>
+  <div class="card">
+    <h2 class="mt0">チェックリスト項目</h2><p class="help">紙・Excelのチェック表を取り込みます。取込先は下書きの版になり、確認してから公開します。評価方法は「可否／段階評価／数値／自由記述」、写真は「任意／不適合のとき必須／常に必須」。</p>
+    <div class="actions"><a class="btn sm sec" href="/admin/csv/export/template_items">ひな形</a></div>
+    <form method="post" action="/admin/csv/import/items" enctype="multipart/form-data" style="margin-top:.6rem"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <select name="checklist" required>{% for c in checklists %}<option value="{{ c.id }}">{{ c.round_type.name }}：{{ c.name }}</option>{% endfor %}</select>
+      <div class="actions" style="margin-top:.4rem"><input type="file" name="file" accept=".csv,text/csv" required style="max-width:16rem">
+      <select name="mode" style="width:auto"><option value="replace">下書きの項目を置き換え</option><option value="append">末尾に追加</option></select><button class="btn sm">取込</button></div></form>
+  </div>
+  <div class="card">
+    <h2 class="mt0">実施記録・指摘（出力）</h2>
+    <form method="get" class="form-row" id="exp"><div><label>開始</label><input type="date" name="from" value="{{ s }}"></div><div><label>終了</label><input type="date" name="to" value="{{ e }}"></div></form>
+    <div class="actions">
+      <button class="btn sm sec" form="exp" formaction="/admin/csv/export/rounds">実施記録</button>
+      <button class="btn sm sec" form="exp" formaction="/admin/csv/export/answers">回答明細</button>
+      <button class="btn sm sec" form="exp" formaction="/admin/csv/export/findings">指摘</button>
+      <button class="btn sm sec" form="exp" formaction="/reports/audit.zip">監査用一式（zip）</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

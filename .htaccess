@@ -1,0 +1,46 @@
+# ==============================================================================
+# MedRound .htaccess - Apache / レンタルサーバ（CGI）用設定
+#
+# ・可能であれば data/ ディレクトリはドキュメントルートの外に置き、
+#   SetEnv MEDROUND_DATA_DIR /home/xxx/medround-data のように指定してください。
+# ・公開デモサイトとして動かす場合のみ、下の SetEnv MEDROUND_DEMO 1 を有効にしてください。
+#   （本番運用では絶対に有効にしないこと。ワンクリックログインが表示されます）
+# ==============================================================================
+
+# SetEnv MEDROUND_DATA_DIR /home/example/medround-data
+# SetEnv MEDROUND_DEMO 1
+# SetEnv MEDROUND_COOKIE_SECURE 1
+
+# CGI実行の有効化
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+DirectoryIndex index.cgi
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 【最優先】データ・ソース・内部ファイルへの直接アクセスを遮断する
+    #   data/（DB・写真・バックアップ・秘密鍵）、ソースコード、テスト、隠しファイル（.git など）
+    RewriteRule ^(data|medround|tests|sample_data|docs|wheels|\.venv|venv)(/.*)?$ - [F,L]
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(manage\.py|requirements.*\.txt|Dockerfile|compose\.ya?ml)$ - [F,L]
+
+    # index.cgi への直接アクセス（書き換え後の index.cgi/パス を含む）はそのまま実行
+    RewriteRule ^index\.cgi(/.*)?$ - [L]
+
+    # それ以外のリクエストはすべて index.cgi に渡す
+    #（静的ファイルも /static/ 経由でアプリが配信する）
+    RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]
+</IfModule>
+
+# mod_rewrite が無い環境でも、重要なファイルは拡張子で遮断する
+<FilesMatch "\.(py|pyc|sqlite3|sqlite3-wal|sqlite3-shm|key|env|ini|log|md|txt|zip|csv|cfg|toml|ya?ml)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

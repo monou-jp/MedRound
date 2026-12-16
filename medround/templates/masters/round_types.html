@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ラウンド種別{% endblock %}
+{% block content %}
+<h1>ラウンド種別・チーム</h1>
+{{ m.admin_nav(path, can) }}
+<div class="grid g2">
+<div class="card">
+  <ul class="list">{% for r in items %}
+    <li><span class="grow">{{ m.rt(r) }} <small class="muted">{{ r.code }}</small>{% if not r.active %} <span class="badge b-na">停止</span>{% endif %}{% if r.contains_personal_info %} <span class="badge b-warn">患者情報を含む</span>{% endif %}<br>
+      <small>{{ r.team_name }}：{% for u in members.get(r.id, []) %}{{ u.name.split('（')[0] }}{{ '、' if not loop.last }}{% else %}メンバー未登録{% endfor %}</small><br><small class="muted">{{ r.description }}</small></span>
+      {% if can('checklist.edit') %}<a class="btn sm sec" href="?edit={{ r.id }}">編集</a>{% endif %}</li>
+  {% endfor %}</ul>
+  <p class="help">チームのメンバーは「ユーザー」画面で各ユーザーの所属チームとして設定します。チームのメンバーには改善報告の通知が届き、承認ができます。</p>
+</div>
+{% if can('checklist.edit') %}
+<div class="card">
+  <h2 class="mt0">{{ '種別を編集' if edit else '種別を追加' }}</h2>
+  <form method="post" action="/masters/round-types/save"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ edit.id if edit else '' }}">
+    <div class="form-row"><div><label>コード</label><input type="text" name="code" value="{{ edit.code if edit else '' }}" required></div>
+      <div><label>名称</label><input type="text" name="name" value="{{ edit.name if edit else '' }}" required></div></div>
+    <div class="form-row"><div><label>担当チーム名</label><input type="text" name="team_name" value="{{ edit.team_name if edit else '' }}"></div>
+      <div><label>色</label><input type="color" name="color" value="{{ edit.color if edit else '#2f6f8f' }}"></div>
+      <div><label>表示順</label><input type="number" name="sort" value="{{ edit.sort if edit else items|length }}"></div></div>
+    <label>説明</label><input type="text" name="description" value="{{ edit.description if edit else '' }}">
+    <label class="inline"><input type="checkbox" name="contains_personal_info" value="1" {{ 'checked' if edit and edit.contains_personal_info }}> 患者情報を含む可能性がある（入力画面に注意を表示）</label>
+    <label>状態</label><select name="active"><option value="1">有効</option><option value="0" {{ 'selected' if edit and not edit.active }}>停止</option></select>
+    <p class="actions"><button class="btn">保存</button>{% if edit %}<a class="btn sec" href="/masters/round-types">キャンセル</a>{% endif %}</p>
+  </form>
+</div>{% endif %}
+</div>
+{% endblock %}

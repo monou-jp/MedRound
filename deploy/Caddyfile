@@ -1,0 +1,9 @@
+# Caddy で HTTPS 化する例（院内 CA の証明書を使う場合）
+#   MedRound 側：MEDROUND_HOST=127.0.0.1 MEDROUND_COOKIE_SECURE=1 MEDROUND_TRUST_PROXY=1
+medround.hospital.local {
+    tls /etc/caddy/certs/medround.crt /etc/caddy/certs/medround.key
+    request_body {
+        max_size 200MB
+    }
+    reverse_proxy 127.0.0.1:8080
+}

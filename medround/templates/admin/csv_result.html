@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ユーザーの取込結果{% endblock %}
+{% block content %}
+<h1>ユーザーの取込結果</h1>
+{{ m.admin_nav(path, can) }}
+<div class="flash {{ 'warn' if errs else 'ok' }}">取込完了：新規 {{ created }} 件・更新 {{ updated }} 件{% if errs %}・エラー {{ errs|length }} 件{% endif %}</div>
+{% if errs %}
+<div class="card"><h2 class="mt0">エラー</h2><ul>{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if temps %}
+<div class="card">
+  <h2 class="mt0">新規ユーザーの仮パスワード</h2>
+  <div class="note warn">この画面を閉じると仮パスワードは再表示できません（必要なら「ユーザー」画面からパスワードリセットしてください）。
+    印刷または控えを取り、本人に安全な方法で伝えてください。初回ログイン時にパスワードの変更を求めます。</div>
+  <table>
+    <thead><tr><th>ログインID</th><th>氏名</th><th>仮パスワード</th></tr></thead>
+    <tbody>{% for lid, name, pw in temps %}<tr><td>{{ lid }}</td><td>{{ name }}</td><td><code>{{ pw }}</code></td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+<p class="actions no-print"><a class="btn sec" href="/admin/csv">CSV入出力へ戻る</a><a class="btn sec" href="/masters/users">ユーザー一覧へ</a><button class="btn sec" type="button" onclick="window.print()">印刷</button></p>
+{% endblock %}

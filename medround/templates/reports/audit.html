@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}監査用 実施・改善記録{% endblock %}
+{% block content %}
+<div class="no-print">{{ m.period_filter('/reports/audit', s, e, rt, dep, round_types, departments) }}</div>
+<div class="print-bar"><button class="btn" onclick="window.print()">印刷 / PDF保存</button><a class="btn sec" href="/reports/audit.zip?from={{ s }}&to={{ e }}&round_type={{ rt or '' }}&department={{ dep or '' }}">CSV一式（zip）</a></div>
+<div class="paper">
+  <div class="right" style="font-size:9pt">{{ hospital_name }}　出力 {{ now|dt }}</div>
+  <h1>院内ラウンド 実施記録・改善記録{% if rt_obj %}（{{ rt_obj.name }}）{% endif %}</h1>
+  <p class="center">対象期間：{{ s|d }} 〜 {{ e|d }}</p>
+  <div class="kpis"><div><b>{{ rounds|length }}</b><span>実施記録</span></div><div><b>{{ psum.done }}/{{ psum.done + psum.missed }}</b><span>計画実施（予定日到来分）</span></div><div><b>{{ findings|length }}</b><span>指摘</span></div><div><b>{{ findings|selectattr('status','equalto','closed')|list|length }}</b><span>改善完了</span></div></div>
+
+  <h2>1. 実施記録</h2>
+  <table style="font-size:8.5pt"><thead><tr><th>実施日</th><th>種別</th><th>対象</th><th>チェック表（版）</th><th>実施者</th><th class="num">遵守率</th><th>否の項目</th></tr></thead><tbody>
+  {% for r in rounds %}<tr><td class="nowrap">{{ r.conducted_on|d }}</td><td>{{ r.round_type.name }}</td><td>{{ r.target_label }}</td><td>{{ r.checklist_version.checklist.name }}（第{{ r.checklist_version.version_no }}版）</td><td>{{ r.leader.name.split('（')[0] if r.leader }}{% if r.members_text %}、{{ r.members_text }}{% endif %}</td>
+    <td class="num">{{ m.rate(r.compliance) }}</td><td>{% for a in ng.get(r.id, []) %}{{ a.item.item_code or a.item.text[:12] }}{{ '、' if not loop.last }}{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="7">記録なし</td></tr>{% endfor %}</tbody></table>
+
+  <h2>2. 計画と実施状況</h2>
+  <table style="font-size:8.5pt"><thead><tr><th>予定日</th><th>種別</th><th>対象</th><th>状況</th></tr></thead><tbody>
+  {% for p in plans if p.planned_date <= today %}<tr><td class="nowrap">{{ p.planned_date|d }}</td><td>{{ p.round_type.name }}</td><td>{{ p.target_label }}</td><td>{{ '実施漏れ' if p.is_missed else p.status_label }}{% if p.cancel_reason %}（{{ p.cancel_reason }}）{% endif %}</td></tr>{% endfor %}</tbody></table>
+
+  <h2>3. 指摘と改善の記録</h2>
+  {% for x in findings %}
+  <table style="font-size:8.5pt;margin-bottom:3mm;page-break-inside:avoid">
+    <tr><th style="width:18%">{{ x.no }}</th><td colspan="3"><b>{{ x.title }}</b>（{{ x.severity_label }}）{% if x.detail %}<br>{{ x.detail }}{% endif %}</td></tr>
+    <tr><th>部署・指摘日</th><td>{{ x.department.name if x.department }}・{{ x.created_at|d }}</td><th style="width:14%">期限・状態</th><td>{{ x.due_date|d }}・{{ x.status_label }}{% if x.closed_at %}（{{ x.closed_at|d }}完了）{% endif %}</td></tr>
+    {% for rp in reps.get(x.id, []) %}<tr><th>改善報告 {{ rp.reported_at|d }}</th><td colspan="3">{{ rp.content }}（{{ rp.reported_by.name if rp.reported_by }}）<br>確認：{{ {'approved':'承認','returned':'差戻し','pending':'確認待ち'}[rp.review] }}{% if rp.review_comment %}「{{ rp.review_comment }}」{% endif %} {{ rp.reviewed_by.name if rp.reviewed_by }} {{ rp.reviewed_at|d }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p>指摘なし</p>{% endfor %}
+</div>
+{% endblock %}

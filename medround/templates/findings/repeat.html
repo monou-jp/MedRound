@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}繰り返し指摘{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>繰り返し指摘される項目</h1></div>
+<form class="filters" method="get">
+  <div><label>部署</label><select name="department"><option value="">すべて</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dep == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div><label>対象期間（月）</label><input type="number" name="months" value="{{ months }}" min="1" max="60"></div>
+  <div><label>回数（以上）</label><input type="number" name="threshold" value="{{ threshold }}" min="2" max="50"></div>
+  <div><button class="btn sm">表示</button></div>
+</form>
+<div class="note">同じ部署で、同じ項目（項目コード。コードが無い場合は項目文）が直近{{ months }}か月に{{ threshold }}回以上「否」になったものです。改善策が定着していない可能性があり、仕組みの見直し（担当者・点検ルール・物品配置）を検討する目安になります。</div>
+<div class="card table-wrap">
+<table class="stack">
+  <thead><tr><th>部署</th><th>種別</th><th>項目</th><th class="num">否の回数</th><th>最終</th><th></th></tr></thead>
+  <tbody>{% for x in rows %}
+  <tr><td data-l="部署">{{ x.department.name if x.department else '-' }}</td><td data-l="種別">{{ m.rt(x.round_type) }}</td><td data-l="項目">{{ x.text }} <small class="muted">{{ x.code if x.code != x.text }}</small></td>
+    <td data-l="回数" class="num"><b class="overdue">{{ x.count }}</b></td><td data-l="最終" class="nowrap">{{ x.last|d }}</td>
+    <td>{% if x.department %}<a class="btn sm sec" href="/findings?status=all&department={{ x.department.id }}&kw=">指摘一覧</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="empty">該当なし</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

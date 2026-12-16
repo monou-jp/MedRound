@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}QR読み取り{% endblock %}
+{% block content %}
+<h1>QRコードで場所を選ぶ</h1>
+<div class="card" style="max-width:560px;margin:0 auto">
+  <div class="scan-box"><video id="scan-video" muted playsinline></video><div class="frame"></div></div>
+  <p id="scan-msg" class="center muted">「カメラを起動」を押して、場所に貼ったQRコードを写してください。</p>
+  <p class="center"><button id="scan-start" class="btn lg">カメラを起動</button></p>
+  <div class="note">スマホ標準のカメラアプリでQRを読んでも同じ画面が開きます。カメラが使えないときは <a href="/rounds/start">一覧から選ぶ</a>。</div>
+  <form id="scan-manual" class="actions"><input type="text" placeholder="QRの下の文字（URL）を入力" style="flex:1"><button class="btn sec">開く</button></form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/jsQR.js"></script><script src="/static/js/scan.js?v={{ APP_VERSION }}"></script>{% endblock %}

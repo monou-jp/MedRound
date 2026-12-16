@@ -1,0 +1,66 @@
+{% macro rt(r) -%}
+{% if r %}<span class="rt-chip" style="--c:{{ r.color }}">{{ r.name }}</span>{% else %}-{% endif %}
+{%- endmacro %}
+
+{% macro fstatus(x) -%}
+<span class="badge st-{{ x.status }}">{{ x.status_label }}</span>
+{%- endmacro %}
+
+{% macro sev(x) -%}
+<span class="badge sev-{{ x.severity }}">{{ x.severity_label }}</span>
+{%- endmacro %}
+
+{% macro result(a) -%}
+{% if a %}{% set cls = {'ok':'b-ok','ng':'b-ng','na':'b-na','info':'b-info'}.get(a.result, 'b-outline') %}<span class="badge {{ cls }}">{{ a.result_label }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro rate(v, target=None) -%}
+{% if v is none %}<span class="muted">-</span>{% else %}<span class="{{ 'overdue' if target and v < target }}">{{ '%.1f'|format(v) }}%</span>{% endif %}
+{%- endmacro %}
+
+{% macro meter(v, target=None) -%}
+{% if v is not none %}<div class="meter {{ 'low' if target and v < target }}"><i style="width:{{ [v,100]|min }}%"></i></div>{% endif %}
+{%- endmacro %}
+
+{% macro due(x) -%}
+{% if x.due_date %}<span class="{{ 'overdue' if x.is_overdue }}">{{ x.due_date|d }}{% if x.is_overdue %}（超過）{% endif %}</span>{% endif %}
+{%- endmacro %}
+
+{% macro pager(p) -%}
+{% if p.pages > 1 %}
+<div class="actions" style="margin-top:.8rem">
+  {% if p.page > 1 %}<a class="btn sm sec" href="{{ p.url(p.page-1) }}">前へ</a>{% endif %}
+  <span class="muted">{{ p.page }} / {{ p.pages }}（{{ p.total }}件）</span>
+  {% if p.page < p.pages %}<a class="btn sm sec" href="{{ p.url(p.page+1) }}">次へ</a>{% endif %}
+</div>
+{% else %}<p class="muted" style="font-size:.8rem">{{ p.total }}件</p>{% endif %}
+{%- endmacro %}
+
+{% macro period_filter(action, s, e, rt, dep, round_types, departments, extra='') -%}
+<form class="filters no-print" method="get" action="{{ action }}">
+  <div><label>開始</label><input type="date" name="from" value="{{ s }}"></div>
+  <div><label>終了</label><input type="date" name="to" value="{{ e }}"></div>
+  <div><label>ラウンド種別</label><select name="round_type"><option value="">すべて</option>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if rt == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+  <div><label>部署</label><select name="department"><option value="">すべて</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dep == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  {{ extra|safe }}
+  <div><button class="btn sm">表示</button></div>
+  <div class="actions" style="font-size:.8rem">
+    <a href="{{ action }}?preset=thismonth&round_type={{ rt or '' }}&department={{ dep or '' }}">今月</a>
+    <a href="{{ action }}?preset=lastmonth&round_type={{ rt or '' }}&department={{ dep or '' }}">先月</a>
+    <a href="{{ action }}?round_type={{ rt or '' }}&department={{ dep or '' }}">今年度</a>
+    <a href="{{ action }}?preset=lastfy&round_type={{ rt or '' }}&department={{ dep or '' }}">前年度</a>
+  </div>
+</form>
+{%- endmacro %}
+
+{% macro admin_nav(path, can) -%}
+<div class="actions no-print" style="margin-bottom:1rem">
+  {% for href, label, perm in [
+      ('/masters/locations','場所・設備・QR','view_all'), ('/masters/departments','部署','view_all'),
+      ('/masters/round-types','ラウンド種別・チーム','view_all'), ('/masters/users','ユーザー','user.manage'),
+      ('/admin/settings','運用設定','master.edit'), ('/admin/csv','CSV入出力','csv.import'),
+      ('/admin/backup','バックアップ','backup'), ('/admin/audit','監査ログ','audit.view')] %}
+    {% if can(perm) %}<a class="btn sm {{ '' if path.startswith(href) else 'sec' }}" href="{{ href }}">{{ label }}</a>{% endif %}
+  {% endfor %}
+</div>
+{%- endmacro %}

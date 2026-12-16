@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}年間計画の一括作成{% endblock %}
+{% block content %}
+<h1>年間計画の一括作成</h1>
+{% include "plans/_tabs.html" %}
+<div class="card">
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="form-row">
+    <div><label>年度</label><input type="number" name="fy" value="{{ fy }}"></div>
+    <div><label>ラウンド種別</label><select name="round_type" required>{% for r in round_types %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div>
+    <div><label>チェックリスト（任意）</label><select name="checklist"><option value="">（実施時に選ぶ）</option>{% for c in checklists %}<option value="{{ c.id }}">{{ c.round_type.name }}：{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label>責任者</label><select name="leader"><option value="">未定</option>{% for u in users %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select></div>
+  </div>
+  <fieldset><legend>対象</legend>
+    <div class="checks">{% for d in departments %}<label><input type="checkbox" name="departments" value="{{ d.id }}"> {{ d.name }}</label>{% endfor %}</div>
+    <details><summary>場所・設備を対象にする</summary><div class="checks">{% for l in locations %}<label><input type="checkbox" name="locations" value="{{ l.id }}"> {{ l.name }}</label>{% endfor %}</div></details>
+    <label class="inline"><input type="checkbox" name="rotate" value="1"> 対象を月ごとに順番に回す（例：毎月1部署ずつ巡回）</label>
+    <label class="inline"><input type="checkbox" name="spread" value="1" checked> 同じ月の対象は平日に1日ずつずらす</label>
+  </fieldset>
+  <fieldset><legend>実施月</legend>
+    <label class="inline"><input type="checkbox" data-checkall="months"> すべて</label>
+    <div class="checks">{% for mo in month_order %}<label><input type="checkbox" name="months" value="{{ mo }}"> {{ mo }}月</label>{% endfor %}</div>
+  </fieldset>
+  <fieldset><legend>日付の決め方</legend>
+    <label class="inline"><input type="radio" name="mode" value="nth" checked> 第 <select name="nth" style="width:auto">{% for n in [1,2,3,4] %}<option value="{{ n }}" {{ 'selected' if n == 2 }}>{{ n }}</option>{% endfor %}<option value="-1">最終</option></select>
+      <select name="weekday" style="width:auto">{% for w in '月火水木金' %}<option value="{{ loop.index0 }}" {{ 'selected' if loop.index0 == 2 }}>{{ w }}曜日</option>{% endfor %}</select></label>
+    <label class="inline"><input type="radio" name="mode" value="day"> 毎月 <input type="number" name="day" value="10" min="1" max="28" style="width:5rem"> 日</label>
+  </fieldset>
+  <label>メンバー</label>
+  <div class="checks">{% for u in users %}<label><input type="checkbox" name="members" value="{{ u.id }}"> {{ u.name }}</label>{% endfor %}</div>
+  <label>備考</label><input type="text" name="note">
+  <p><button class="btn">計画を作成</button></p>
+</form>
+</div>
+{% endblock %}

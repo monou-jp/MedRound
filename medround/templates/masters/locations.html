@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}場所・設備{% endblock %}
+{% block content %}
+<h1>場所・設備とQRコード</h1>
+{{ m.admin_nav(path, can) }}
+<form class="filters" method="get">
+  <div><label>部署</label><select name="department" data-autosubmit><option value="">すべて</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dep == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div><label>種類</label><select name="kind" data-autosubmit><option value="">すべて</option>{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>表示</label><select name="show" data-autosubmit><option value="">有効のみ</option><option value="all" {{ 'selected' if show == 'all' }}>停止も表示</option></select></div>
+</form>
+<form method="get" action="/masters/locations/labels" target="_blank">
+<div class="card table-wrap">
+  <div class="card-head"><h2>{{ items|length }}件</h2><div class="actions"><button class="btn sm">選択した場所のQRラベルを印刷</button><a class="btn sm sec" target="_blank" href="/masters/locations/labels{% if dep %}?department={{ dep }}{% endif %}">表示中の部署すべて</a></div></div>
+  <table class="stack"><thead><tr><th><input type="checkbox" data-checkall="id" aria-label="全選択"></th><th>コード</th><th>名称</th><th>部署</th><th>種類</th><th>フロア</th><th>外部管理番号</th><th>QR</th><th></th></tr></thead><tbody>
+  {% for l in items %}
+  <tr><td><input type="checkbox" name="id" value="{{ l.id }}" aria-label="選択"></td><td data-l="コード">{{ l.code }}</td><td data-l="名称">{{ l.name }}{% if not l.active %} <span class="badge b-na">停止</span>{% endif %}</td>
+    <td data-l="部署">{{ l.department.name if l.department }}</td><td data-l="種類">{{ l.kind_label }}</td><td data-l="フロア">{{ l.floor }}</td><td data-l="外部管理番号"><small>{{ l.external_ref }}</small></td>
+    <td data-l="QR"><a href="/masters/locations/{{ l.id }}/qr.svg" target="_blank"><small>{{ l.qr_token }}</small></a></td>
+    <td class="nowrap">{% if can('round.do') %}<a class="btn sm sec" href="/rounds/start?location={{ l.id }}">ラウンド</a>{% endif %}{% if can('master.edit') %} <a class="btn sm sec" href="?edit={{ l.id }}#form">編集</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="empty">場所が登録されていません</td></tr>{% endfor %}</tbody></table>
+</div>
+</form>
+{% if can('master.edit') %}
+<div class="card" id="form" style="margin-top:1rem">
+  <h2 class="mt0">{{ '場所・設備を編集' if edit else '場所・設備を追加' }}</h2>
+  <form method="post" action="/masters/locations/save"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ edit.id if edit else '' }}">
+    <div class="form-row">
+      <div><label>コード</label><input type="text" name="code" value="{{ edit.code if edit else '' }}" required></div>
+      <div><label>名称</label><input type="text" name="name" value="{{ edit.name if edit else '' }}" required></div>
+      <div><label>部署</label><select name="department"><option value="">-</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if edit and edit.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div><label>種類</label><select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.kind == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>フロア</label><input type="text" name="floor" value="{{ edit.floor if edit else '' }}"></div>
+      <div><label>外部管理番号</label><input type="text" name="external_ref" value="{{ edit.external_ref if edit else '' }}" placeholder="医療機器点検システムの機器番号など"></div>
+    </div>
+    <label>備考</label><input type="text" name="note" value="{{ edit.note if edit else '' }}">
+    <label>状態</label><select name="active" style="max-width:10rem"><option value="1">有効</option><option value="0" {{ 'selected' if edit and not edit.active }}>停止</option></select>
+    <p class="actions"><button class="btn">保存</button>{% if edit %}<a class="btn sec" href="/masters/locations">キャンセル</a>{% endif %}</p>
+  </form>
+  {% if edit %}<form method="post" action="/masters/locations/{{ edit.id }}/regen" data-confirm="QRコードを再発行すると、貼ってある古いラベルは使えなくなります。よろしいですか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm sec">QRコードを再発行（紛失・盗難時）</button></form>{% endif %}
+</div>{% endif %}
+{% endblock %}

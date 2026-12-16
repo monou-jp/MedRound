@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}エラー{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px;margin:2rem auto">
+  <h1>{{ {403:'権限がありません',404:'ページが見つかりません',413:'ファイルが大きすぎます',500:'システムエラー'}.get(err.status_code, 'エラー') }}</h1>
+  <p>{% if err.status_code == 500 %}処理中にエラーが発生しました。繰り返す場合はシステム管理者に連絡してください。{% else %}{{ err.body }}{% endif %}</p>
+  <p><a class="btn sec" href="javascript:history.back()">戻る</a> <a class="btn" href="/">ホームへ</a></p>
+</div>
+{% endblock %}

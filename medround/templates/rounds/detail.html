@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}ラウンド記録 {{ r.conducted_on|d }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/rounds">ラウンド記録</a> › {{ r.id }}</div>
+    <h1>{{ m.rt(r.round_type) }} {{ r.target_label }}</h1></div>
+  <div class="actions">
+    <a class="btn sec" href="/rounds/{{ r.id }}/feedback">部署向けフィードバック票</a>
+    <button class="btn sec" onclick="window.print()">印刷</button>
+  </div>
+</div>
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat"><div class="lbl">実施日</div><div class="val" style="font-size:1.2rem">{{ r.conducted_on|d(True) }}</div><div class="sub">送信 {{ r.submitted_at|dt }}</div></div>
+  <div class="stat {{ 'good' if r.compliance is not none and r.compliance >= S.get_int('compliance_target') else 'warn' }}"><div class="lbl">遵守率</div><div class="val">{{ m.rate(r.compliance) }}</div><div class="sub">適 {{ r.ok_count }}・否 {{ r.ng_count }}・対象外 {{ r.na_count }}</div></div>
+  <div class="stat"><div class="lbl">評価点（段階評価）</div><div class="val">{{ r.score_avg if r.score_avg is not none else '-' }}</div><div class="sub">100点換算の平均</div></div>
+  <div class="stat"><div class="lbl">前回</div><div class="val" style="font-size:1.2rem">{% if prev %}<a href="/rounds/{{ prev.id }}">{{ m.rate(prev.compliance) }}</a>{% else %}-{% endif %}</div><div class="sub">{{ prev.conducted_on|d if prev else '比較対象なし' }}</div></div>
+</div>
+<div class="card" style="margin-bottom:1rem">
+  <dl class="meta-grid">
+    <dt>チェックリスト</dt><dd>{{ v.checklist.name }} <a href="/checklists/{{ v.checklist_id }}?v={{ v.id }}">第{{ v.version_no }}版</a>（{{ v.valid_from|d }}〜{{ v.valid_to|d }}）</dd>
+    <dt>記録者</dt><dd>{{ r.leader.name if r.leader else '' }}</dd>
+    <dt>メンバー</dt><dd>{{ r.members_text or '-' }}</dd>
+    <dt>計画</dt><dd>{% if r.plan %}{{ r.plan.planned_date|d }} 予定分{% else %}計画外{% endif %}</dd>
+  </dl>
+  {% if latest_v and latest_v.id != v.id %}<div class="note">この記録は当時の第{{ v.version_no }}版で表示しています（現行は第{{ latest_v.version_no }}版）。</div>{% endif %}
+</div>
+
+<div class="card table-wrap">
+  <h2 class="mt0">チェック結果</h2>
+  <table class="stack">
+    <thead><tr><th>項目</th><th>回答</th><th>判定</th><th>コメント・写真</th><th class="no-print">指摘</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      {% if row.new_section and row.item.section %}<tr class="section-row"><td colspan="5">{{ row.item.section }}</td></tr>{% endif %}
+      {% set a = row.a %}
+      <tr class="{{ 'row-ng' if a and a.result == 'ng' }}">
+        <td data-l="項目">{{ row.item.text }} {% if row.item.item_code %}<small class="muted">{{ row.item.item_code }}</small>{% endif %}</td>
+        <td data-l="回答" class="nowrap">{{ row.value }}</td>
+        <td data-l="判定">{{ m.result(a) }}{% if a and a.good %} <span class="badge b-brand">良好事例</span>{% endif %}</td>
+        <td data-l="コメント">{{ a.comment if a }}
+          {% if row.photos %}<div class="thumbs">{% for p in row.photos %}<a href="/photo/{{ p.uuid }}" target="_blank"><img src="/photo/{{ p.uuid }}" loading="lazy" alt=""></a>{% endfor %}</div>{% endif %}</td>
+        <td data-l="指摘" class="no-print">
+          {% set fx = fmap.get(a.id) if a else None %}
+          {% if fx %}<a href="/findings/{{ fx.id }}">{{ fx.no }}</a> {{ m.fstatus(fx) }}
+          {% elif a and a.result == 'ng' and can('finding.create') %}<a class="btn sm sec" href="#new-finding" onclick="document.getElementById('nf_answer').value='{{ a.id }}';document.getElementById('nf_title').value={{ row.item.text|tojson|forceescape }};">指摘を作成</a>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if general_photos %}<h3>全体の写真</h3><div class="thumbs">{% for p in general_photos %}<a href="/photo/{{ p.uuid }}" target="_blank"><img src="/photo/{{ p.uuid }}" loading="lazy" alt=""></a>{% endfor %}</div>{% endif %}
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <div class="card">
+    <h2 class="mt0">総評</h2>
+    <p style="white-space:pre-wrap">{{ r.summary or '（なし）' }}</p>
+    {% if can('round.do') and (user.role in ('admin','lead') or r.created_by_id == user.id) %}
+    <details class="no-print"><summary>総評・メンバーを修正</summary>
+      <form method="post" action="/rounds/{{ r.id }}/edit"><input type="hidden" name="_csrf" value="{{ csrf }}">
+        <label>メンバー</label><input type="text" name="members_text" value="{{ r.members_text }}">
+        <label>総評</label><textarea name="summary">{{ r.summary }}</textarea>
+        <label>良好事例</label><textarea name="good_summary">{{ r.good_summary }}</textarea>
+        <p><button class="btn sm">保存（監査ログに記録）</button></p></form>
+    </details>{% endif %}
+  </div>
+  <div class="card" id="goods">
+    <h2 class="mt0">良好事例</h2>
+    <ul class="list">{% for g in goods %}
+      <li><span class="grow">{{ g.text }}</span>{% if g.shared %}<span class="badge b-ok">院内共有</span>{% endif %}
+        {% if can('finding.review') %}<form method="post" action="/rounds/{{ r.id }}/good/{{ g.id }}" class="no-print"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm sec">{{ '共有を外す' if g.shared else '委員会報告に載せる' }}</button></form>{% endif %}</li>
+    {% else %}<li class="empty">記録なし</li>{% endfor %}</ul>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h2 class="mt0">このラウンドの指摘（{{ findings|length }}件）</h2>
+  <ul class="list">{% for x in findings %}
+    <li>{{ m.fstatus(x) }} {{ m.sev(x) }}<span class="grow"><a href="/findings/{{ x.id }}">{{ x.no }} {{ x.title }}</a></span><span>期限 {{ m.due(x) }}</span></li>
+  {% else %}<li class="empty">指摘はありません</li>{% endfor %}</ul>
+  {% if can('finding.create') %}
+  <details id="new-finding" class="no-print" style="margin-top:.6rem"><summary>指摘を追加する</summary>
+    <form method="post" action="/rounds/{{ r.id }}/finding" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="answer" id="nf_answer" value="">
+      <label>指摘内容</label><input type="text" name="title" id="nf_title" required>
+      <label>詳細</label><textarea name="detail"></textarea>
+      <div class="form-row">
+        <div><label>重要度</label><select name="severity"><option value="high">重大</option><option value="mid" selected>中</option><option value="low">軽微</option></select></div>
+        <div><label>改善期限（空欄なら設定の日数）</label><input type="date" name="due_date"></div>
+      </div>
+      <label>写真</label><input type="file" name="photos" accept="image/*" multiple data-compress="1600">
+      <p><button class="btn">指摘を作成して改善依頼</button></p>
+    </form>
+  </details>{% endif %}
+</div>
+
+{% if can('master.edit') %}
+<details class="no-print" style="margin-top:1.5rem"><summary class="muted">記録の削除（管理者）</summary>
+  <form method="post" action="/rounds/{{ r.id }}/delete" data-confirm="この記録を削除します。元に戻せません。よろしいですか？" class="actions">
+    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="text" name="reason" placeholder="削除理由（必須・監査ログに記録）" required style="max-width:24rem"><button class="btn danger sm">削除</button></form>
+</details>{% endif %}
+{% endblock %}

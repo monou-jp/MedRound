@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}項目別遵守率{% endblock %}
+{% block content %}
+<h1>項目別の遵守率 <small class="muted" style="font-size:.9rem">{{ s|d }}〜{{ e|d }}</small></h1>
+{{ m.period_filter('/reports/items', s, e, rt, dep, round_types, departments) }}
+{% include "reports/_tabs.html" %}
+<div class="card table-wrap">
+<table class="stack"><thead><tr><th>種別</th><th>区分</th><th>項目</th><th>コード</th><th class="num">適</th><th class="num">否</th><th class="num">対象外</th><th class="num">遵守率</th><th style="width:14%"></th></tr></thead><tbody>
+{% for i in rows %}<tr><td data-l="種別">{{ m.rt(i.round_type) }}</td><td data-l="区分">{{ i.section }}</td><td data-l="項目">{{ i.text }}</td><td data-l="コード"><small>{{ i.code if i.code != i.text }}</small></td>
+  <td data-l="適" class="num">{{ i.ok }}</td><td data-l="否" class="num">{{ i.ng }}</td><td data-l="対象外" class="num">{{ i.na }}</td><td data-l="遵守率" class="num">{{ m.rate(i.rate, target) }}</td><td>{{ m.meter(i.rate, target) }}</td></tr>
+{% else %}<tr><td colspan="9" class="empty">データがありません</td></tr>{% endfor %}</tbody></table>
+<p class="help">版をまたいで同じ項目コードを集計しています。自由記述・記録のみの数値項目は含みません。</p>
+</div>
+{% endblock %}

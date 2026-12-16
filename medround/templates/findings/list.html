@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}指摘・改善{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>指摘・改善</h1>
+  <div class="actions">
+    <a class="btn sm sec" href="/findings?overdue=1">期限超過</a>
+    <a class="btn sm sec" href="/findings?status=reported">確認待ち</a>
+    {% if can('view_all') %}<a class="btn sm sec" href="/findings/repeat">繰り返し指摘</a>{% endif %}
+    {% if can('finding.create') %}<a class="btn sm" href="/findings/new">＋ 随時の指摘を登録</a>{% endif %}
+  </div>
+</div>
+<form class="filters" method="get">
+  <div><label>状態</label><select name="status">
+    <option value="active" {{ 'selected' if args.status in (None,'','active') }}>対応中（すべて）</option>
+    {% for k, v in statuses.items() %}<option value="{{ k }}" {{ 'selected' if args.status == k }}>{{ v }}</option>{% endfor %}
+    <option value="all" {{ 'selected' if args.status == 'all' }}>すべて</option></select></div>
+  <div><label>部署</label><select name="department"><option value="">すべて</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if args.department == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+  <div><label>種別</label><select name="round_type"><option value="">すべて</option>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if args.round_type == r.id|string }}>{{ r.name }}</option>{% endfor %}</select></div>
+  <div><label>重要度</label><select name="severity"><option value="">すべて</option>{% for k, v in severities.items() %}<option value="{{ k }}" {{ 'selected' if args.severity == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><label>期限超過</label><select name="overdue"><option value="">-</option><option value="1" {{ 'selected' if args.overdue == '1' }}>超過のみ</option></select></div>
+  <div><label>キーワード</label><input type="search" name="kw" value="{{ args.kw or '' }}"></div>
+  <div><button class="btn sm">絞り込み</button></div>
+</form>
+<form method="post" action="/findings/remind" data-confirm="選択した指摘の部署責任者に督促通知を送ります。よろしいですか？">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="card table-wrap">
+<table class="stack">
+  <thead><tr>{% if can('finding.review') %}<th><input type="checkbox" data-checkall="ids" aria-label="全選択"></th>{% endif %}<th>番号</th><th>状態</th><th>重要度</th><th>指摘内容</th><th>部署</th><th>種別</th><th>期限</th><th>作成日</th></tr></thead>
+  <tbody>
+  {% for x in pager.items %}
+  <tr>
+    {% if can('finding.review') %}<td><input type="checkbox" name="ids" value="{{ x.id }}" aria-label="選択"></td>{% endif %}
+    <td data-l="番号" class="nowrap"><a href="/findings/{{ x.id }}">{{ x.no }}</a></td>
+    <td data-l="状態">{{ m.fstatus(x) }}</td>
+    <td data-l="重要度">{{ m.sev(x) }}</td>
+    <td data-l="指摘内容"><a href="/findings/{{ x.id }}">{{ x.title }}</a></td>
+    <td data-l="部署">{{ x.department.name if x.department }}</td>
+    <td data-l="種別">{{ m.rt(x.round_type) }}</td>
+    <td data-l="期限" class="nowrap">{{ m.due(x) }}</td>
+    <td data-l="作成日" class="nowrap">{{ x.created_at|d }}</td>
+  </tr>
+  {% else %}<tr><td colspan="9" class="empty">該当する指摘はありません</td></tr>{% endfor %}
+  </tbody>
+</table>
+{{ m.pager(pager) }}
+<div class="actions">
+  {% if can('finding.review') %}<button class="btn sm sec">選択した指摘を督促</button>{% endif %}
+  {% if can('csv.import') %}<a class="btn sm sec" href="/admin/csv/export/findings">CSV出力（今年度）</a>{% endif %}
+</div>
+</div>
+</form>
+{% endblock %}

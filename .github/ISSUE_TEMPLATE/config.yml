@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性の報告（非公開） / Report a security vulnerability
+    url: https://github.com/monou-jp/MedRound/security/advisories/new
+    about: 脆弱性は公開の Issue ではなく、こちらから非公開で報告してください。
+  - name: 商用ライセンス・導入支援のお問い合わせ / Commercial license
+    url: https://monou.jp/
+    about: AGPL の条件を受け入れられない場合の商用ライセンス、導入・保守のご相談はこちら。

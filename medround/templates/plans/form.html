@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}計画{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:0 auto">
+  <div class="crumbs"><a href="/plans">計画</a> › {{ '編集' if p else '新規' }}</div>
+  <h1>{% if p %}{{ m.rt(p.round_type) }} {{ p.target_label }} <span class="badge {{ 'b-ok' if p.status=='done' else ('b-ng' if p.is_missed else 'b-outline') }}">{{ '実施漏れ' if p.is_missed else p.status_label }}</span>{% else %}計画を追加{% endif %}</h1>
+  {% if p and p.status == 'done' %}<div class="note">実施済みです。{% for r in p.rounds %}<a href="/rounds/{{ r.id }}">記録（{{ r.conducted_on|d }}）</a> {% endfor %}</div>{% endif %}
+  {% if p and p.status == 'planned' and can('round.do') %}<p><a class="btn lg" href="/rounds/start?plan={{ p.id }}">この計画のラウンドを始める</a></p>{% endif %}
+  <form method="post" action="/plans/save"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ p.id if p else '' }}">
+    <div class="form-row">
+      <div><label>ラウンド種別</label><select name="round_type" required>{% for r in round_types %}<option value="{{ r.id }}" {{ 'selected' if p and p.round_type_id == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+      <div><label>チェックリスト（任意）</label><select name="checklist"><option value="">（実施時に選ぶ）</option>{% for c in checklists %}<option value="{{ c.id }}" {{ 'selected' if p and p.checklist_id == c.id }}>{{ c.round_type.name }}：{{ c.name }}</option>{% endfor %}</select></div>
+      <div><label>予定日</label><input type="date" name="planned_date" value="{{ p.planned_date if p else (d or '') }}" required></div>
+    </div>
+    <div class="form-row">
+      <div><label>対象部署</label><select name="department"><option value="">-</option>{% for x in departments %}<option value="{{ x.id }}" {{ 'selected' if p and p.department_id == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+      <div><label>対象の場所・設備（任意）</label><select name="location"><option value="">-</option>{% for x in locations %}<option value="{{ x.id }}" {{ 'selected' if p and p.location_id == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+      <div><label>責任者</label><select name="leader"><option value="">未定</option>{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if p and p.leader_id == u.id }}>{{ u.name }}</option>{% endfor %}</select></div>
+    </div>
+    <label>メンバー</label>
+    <div class="checks">{% for u in users %}<label><input type="checkbox" name="members" value="{{ u.id }}" {{ 'checked' if u.id in member_ids }}> {{ u.name }}</label>{% endfor %}</div>
+    <label>備考</label><textarea name="note" rows="2">{{ p.note if p else '' }}</textarea>
+    {% if can('plan.edit') %}<p><button class="btn">保存</button></p>{% endif %}
+  </form>
+  {% if p and can('plan.edit') and p.status != 'done' %}
+  <div class="actions" style="border-top:1px solid var(--line);padding-top:.8rem">
+    {% if p.status == 'planned' %}
+    <form method="post" action="/plans/{{ p.id }}/cancel" class="actions"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="text" name="reason" placeholder="中止・延期の理由"><button class="btn sm sec">中止にする</button></form>
+    {% else %}
+    <form method="post" action="/plans/{{ p.id }}/cancel"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="undo" value="1"><button class="btn sm sec">予定に戻す</button></form>
+    {% endif %}
+    <form method="post" action="/plans/{{ p.id }}/delete" data-confirm="計画を削除しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn sm danger">削除</button></form>
+  </div>
+  {% if p.cancel_reason %}<p class="muted">中止理由：{{ p.cancel_reason }}</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

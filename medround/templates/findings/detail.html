@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ x.no }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><div class="crumbs"><a href="/findings">指摘・改善</a> › {{ x.no }}</div>
+    <h1>{{ x.title }}</h1>
+    <div class="actions">{{ m.fstatus(x) }} {{ m.sev(x) }} {{ m.rt(x.round_type) }}</div></div>
+  <button class="btn sec no-print" onclick="window.print()">印刷</button>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <dl class="meta-grid" style="grid-template-columns:auto 1fr">
+      <dt>部署</dt><dd>{{ x.department.name if x.department else '-' }}{% if x.location %}（{{ x.location.name }}）{% endif %}</dd>
+      <dt>改善期限</dt><dd>{{ m.due(x) }}</dd>
+      <dt>指摘日</dt><dd>{{ x.created_at|dt }}（{{ x.created_by.name if x.created_by }}）</dd>
+      <dt>ラウンド</dt><dd>{% if x.round %}<a href="/rounds/{{ x.round_id }}">{{ x.round.conducted_on|d }} {{ x.round.round_type.name }}</a>{% else %}随時の指摘{% endif %}</dd>
+      {% if x.item_text %}<dt>該当項目</dt><dd>{{ x.item_text }} {% if x.item_code %}<small class="muted">{{ x.item_code }}</small>{% endif %}</dd>{% endif %}
+      {% if x.closed_at %}<dt>完了</dt><dd>{{ x.closed_at|dt }}（{{ x.closed_by.name if x.closed_by }}）</dd>{% endif %}
+    </dl>
+    {% if x.detail %}<p style="white-space:pre-wrap">{{ x.detail }}</p>{% endif %}
+    {% if ans_photos or fphotos %}<div class="thumbs">{% for p in ans_photos + fphotos %}<a href="/photo/{{ p.uuid }}" target="_blank"><img src="/photo/{{ p.uuid }}" alt="" loading="lazy"></a>{% endfor %}</div>{% endif %}
+    {% if history %}
+    <h3>同じ部署・同じ項目の過去の指摘（{{ history|length }}件）</h3>
+    <ul class="list">{% for h in history %}<li>{{ m.fstatus(h) }}<span class="grow"><a href="/findings/{{ h.id }}">{{ h.no }}</a> {{ h.created_at|d }}</span></li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 class="mt0">改善報告</h2>
+    {% for rp in reports %}
+    <div class="note {{ 'warn' if rp.review == 'returned' }}" style="margin-bottom:.8rem">
+      <div><b>{{ rp.reported_by.name if rp.reported_by }}</b> <small class="muted">{{ rp.reported_at|dt }}・完了日 {{ rp.completed_on|d }}</small></div>
+      <div style="white-space:pre-wrap">{{ rp.content }}</div>
+      {% if rphotos.get(rp.id) %}<div class="thumbs">{% for p in rphotos[rp.id] %}<a href="/photo/{{ p.uuid }}" target="_blank"><img src="/photo/{{ p.uuid }}" alt="" loading="lazy"></a>{% endfor %}</div>{% endif %}
+      {% if rp.review != 'pending' %}<div style="margin-top:.3rem"><span class="badge {{ 'b-ok' if rp.review == 'approved' else 'b-ng' }}">{{ '承認' if rp.review == 'approved' else '差戻し' }}</span> {{ rp.review_comment }} <small class="muted">{{ rp.reviewed_by.name if rp.reviewed_by }} {{ rp.reviewed_at|dt }}</small></div>
+      {% else %}<div style="margin-top:.3rem"><span class="badge b-info">確認待ち</span></div>{% endif %}
+    </div>
+    {% else %}<p class="empty">まだ報告はありません</p>{% endfor %}
+
+    {% if can_report %}
+    <form id="report" method="post" action="/findings/{{ x.id }}/report" enctype="multipart/form-data" class="no-print">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <h3>改善内容を報告する</h3>
+      <label>実施した改善内容</label><textarea name="content" required placeholder="いつ・誰が・何をしたか。再発防止の仕組み（担当・点検ルール等）も書くと承認されやすくなります"></textarea>
+      <div class="form-row"><div><label>完了日</label><input type="date" name="completed_on" value="{{ today }}"></div></div>
+      <label>改善後の写真</label><input type="file" name="photos" accept="image/*" capture="environment" multiple data-compress="1600" data-preview="rp-prev">
+      <div class="thumbs" id="rp-prev"></div>
+      <p><button class="btn">報告を送信</button></p>
+    </form>
+    {% endif %}
+
+    {% if can_review and x.status in ('reported','open','returned') %}
+    <form method="post" action="/findings/{{ x.id }}/review" class="no-print" style="border-top:1px solid var(--line);padding-top:.6rem">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <h3>ラウンドチームの確認</h3>
+      <label>コメント（差戻しの場合は必須）</label><textarea name="comment" rows="2"></textarea>
+      <div class="actions"><button class="btn ok" name="decision" value="approve">承認して完了</button>
+        {% if x.status == 'reported' %}<button class="btn danger" name="decision" value="return">差し戻す</button>{% endif %}</div>
+      {% if x.status != 'reported' %}<div class="help">報告がなくても、現地確認で改善を確認できた場合は承認できます。</div>{% endif %}
+    </form>
+    {% endif %}
+    {% if can_review and x.status in ('closed','cancelled') %}
+    <form method="post" action="/findings/{{ x.id }}/reopen" class="no-print actions" data-confirm="この指摘を再開しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="text" name="reason" placeholder="再開の理由"><button class="btn sm sec">再開</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <div class="card">
+    <h2 class="mt0">経過</h2>
+    <ul class="list">{% for ev in events %}
+      <li><small class="muted nowrap">{{ ev.at|dt }}</small><span class="grow"><b>{{ ev.action }}</b> {{ ev.user.name if ev.user }}{% if ev.comment %}<br><small>{{ ev.comment }}</small>{% endif %}</span></li>
+    {% endfor %}</ul>
+  </div>
+  {% if can_review %}
+  <div class="card no-print">
+    <h2 class="mt0">指摘の修正</h2>
+    <form method="post" action="/findings/{{ x.id }}/edit"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label>指摘内容</label><input type="text" name="title" value="{{ x.title }}">
+      <label>詳細</label><textarea name="detail">{{ x.detail }}</textarea>
+      <div class="form-row">
+        <div><label>重要度</label><select name="severity">{% for k, v in severities.items() %}<option value="{{ k }}" {{ 'selected' if x.severity == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div><label>改善期限</label><input type="date" name="due_date" value="{{ x.due_date or '' }}"></div>
+        <div><label>担当部署</label><select name="department">{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if x.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      </div>
+      <label>変更理由（期限延長など）</label><input type="text" name="reason">
+      <p><button class="btn sm">保存</button></p>
+    </form>
+    {% if x.status not in ('closed','cancelled') %}
+    <form method="post" action="/findings/{{ x.id }}/cancel" class="actions" data-confirm="この指摘を取り消しますか？"><input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="text" name="reason" placeholder="取消理由（誤登録など）" required><button class="btn sm danger">取消</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

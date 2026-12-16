@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}分析{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>分析ダッシュボード <small class="muted" style="font-size:.9rem">{{ s|d }}〜{{ e|d }}</small></h1></div>
+{{ m.period_filter('/reports', s, e, rt, dep, round_types, departments) }}
+{% include "reports/_tabs.html" %}
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat"><div class="lbl">計画の実施率</div><div class="val">{{ m.rate(psum.rate) }}</div><div class="sub">実施 {{ psum.done }}／予定日到来 {{ psum.done + psum.missed }}（漏れ {{ psum.missed }}）</div></div>
+  <div class="stat"><div class="lbl">指摘件数</div><div class="val">{{ fsum.total }}</div><div class="sub">対応中 {{ fsum.open + fsum.reported }}・期限超過 <span class="overdue">{{ fsum.overdue }}</span></div></div>
+  <div class="stat good"><div class="lbl">改善完了率</div><div class="val">{{ m.rate(fsum.close_rate) }}</div><div class="sub">期限内完了 {{ m.rate(fsum.ontime_rate) }}</div></div>
+  <div class="stat"><div class="lbl">改善までの平均日数</div><div class="val">{{ fsum.avg_days if fsum.avg_days is not none else '-' }}</div><div class="sub">指摘〜承認</div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2 class="mt0">遵守率の推移（{{ trend_group }}）</h2>{{ trend_chart }}</div>
+  <div class="card"><h2 class="mt0">ラウンド種別ごとの比較</h2>{{ type_chart }}
+    <table style="margin-top:.5rem"><thead><tr><th>種別</th><th class="num">実施</th><th class="num">適</th><th class="num">否</th><th class="num">遵守率</th><th class="num">評価点</th></tr></thead><tbody>
+    {% for r in by_type %}<tr><td>{{ m.rt(r.obj) }}</td><td class="num">{{ r.rounds }}</td><td class="num">{{ r.ok }}</td><td class="num">{{ r.ng }}</td><td class="num">{{ m.rate(r.rate, target) }}</td><td class="num">{{ r.score if r.score is not none else '-' }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+  <div class="card"><h2 class="mt0">部署別の遵守率</h2>{{ dep_chart }}<p class="help">破線＝目標 {{ target }}%（運用設定で変更）。オレンジは目標未満。</p></div>
+  <div class="card"><h2 class="mt0">遵守率の低い項目</h2>
+    <table class="stack"><thead><tr><th>項目</th><th class="num">否</th><th class="num">遵守率</th></tr></thead><tbody>
+    {% for i in worst %}<tr><td data-l="項目">{{ i.text }} <small class="muted">{{ i.code if i.code != i.text }}</small></td><td data-l="否" class="num">{{ i.ng }}</td><td data-l="遵守率" class="num">{{ m.rate(i.rate, target) }}</td></tr>
+    {% else %}<tr><td colspan="3" class="empty">データなし</td></tr>{% endfor %}</tbody></table>
+    <p><a href="/reports/items?from={{ s }}&to={{ e }}&round_type={{ rt or '' }}&department={{ dep or '' }}">すべての項目 →</a></p>
+  </div>
+  <div class="card"><h2 class="mt0">繰り返し指摘</h2>
+    <ul class="list">{% for x in repeats %}<li><span class="grow">{{ x.department.name if x.department }}：{{ x.text }}</span><b class="overdue">{{ x.count }}回</b></li>{% else %}<li class="empty">該当なし</li>{% endfor %}</ul>
+    <p><a href="/findings/repeat">詳しく →</a></p></div>
+  <div class="card table-wrap"><h2 class="mt0">部署別の詳細</h2>
+    <table class="stack"><thead><tr><th>部署</th><th class="num">実施</th><th class="num">適</th><th class="num">否</th><th class="num">遵守率</th><th class="num">評価点</th></tr></thead><tbody>
+    {% for r in by_dep %}<tr><td data-l="部署">{{ r.name }}</td><td data-l="実施" class="num">{{ r.rounds }}</td><td data-l="適" class="num">{{ r.ok }}</td><td data-l="否" class="num">{{ r.ng }}</td><td data-l="遵守率" class="num">{{ m.rate(r.rate, target) }}</td><td data-l="評価点" class="num">{{ r.score if r.score is not none else '-' }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endblock %}
